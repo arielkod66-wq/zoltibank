@@ -223,18 +223,18 @@
     .text-primary { color: var(--primary); }
     .text-warning { color: var(--warning); }
 
-    /* Import Banner CTA */
+    /* Import Banner CTA (Compact) */
     .import-banner {
       background: linear-gradient(135deg, #0f4c81 0%, #0d9488 100%);
       color: #fff;
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 14px;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.22);
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.18);
       cursor: pointer;
     }
 
@@ -243,25 +243,60 @@
     }
 
     .import-banner h3 {
-      font-size: 0.95rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      margin-bottom: 2px;
-    }
-
-    .import-banner p {
-      font-size: 0.76rem;
-      opacity: 0.9;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .import-banner-btn {
       background: #fff;
       color: var(--primary);
       font-weight: 800;
-      font-size: 0.8rem;
-      padding: 8px 12px;
-      border-radius: 10px;
+      font-size: 0.74rem;
+      padding: 5px 10px;
+      border-radius: 8px;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    .bank-box-input-wrap {
+      position: relative;
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    .bank-box-input {
+      width: 100%;
+      padding: 5px 8px 5px 22px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      text-align: left;
+      direction: ltr;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .bank-box-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .synced-total-bar {
+      grid-column: 1 / -1;
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     /* Progress Bar */
@@ -661,12 +696,9 @@
   <section id="view-budget" class="view-section active">
     <div class="pill-row" id="month-pills"></div>
 
-    <!-- Credit Card / Bank Import Banner -->
+    <!-- Compact Credit Card Import Bar -->
     <div class="import-banner" onclick="openImportModal()">
-      <div>
-        <h3>💳 סנכרון חיובי אשראי (Excel / PDF)</h3>
-        <p>העלו פירוט חודשי — יסווג אוטומטית ויזהה חיובים שלא תוקצבו</p>
-      </div>
+      <h3>💳 סנכרון חיובי אשראי (Excel / PDF)</h3>
       <div class="import-banner-btn">העלה קובץ</div>
     </div>
 
@@ -680,12 +712,27 @@
           <div class="stat-label">סה״כ הוצאות</div>
           <div class="stat-value text-danger" id="sum-expense">₪0</div>
         </div>
-        <div class="stat-box full">
-          <div>
-            <div class="stat-label">שורה תחתונה (יתרה חודשית)</div>
-            <div class="stat-value" id="sum-balance">₪0</div>
+        <div class="stat-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+            <span class="stat-label" style="margin-bottom:0;">שורה תחתונה</span>
+            <span class="badge" id="balance-badge" style="font-size:0.68rem; padding:2px 6px;">מאוזן</span>
           </div>
-          <span class="badge" id="balance-badge">מאוזן</span>
+          <div class="stat-value" id="sum-balance" style="margin-top:4px;">₪0</div>
+        </div>
+        <div class="stat-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div class="stat-label" style="margin-bottom:2px;">🏦 מצב חשבון בנק</div>
+          <div class="bank-box-input-wrap">
+            <input type="number" inputmode="decimal" step="any" class="bank-box-input" id="bank-balance-input"
+              placeholder="0" onchange="updateBankBalance(this.value)" oninput="previewBankSync(this.value)" />
+            <span class="currency-symbol">₪</span>
+          </div>
+        </div>
+        <div class="synced-total-bar">
+          <div>
+            <div style="font-size:0.76rem; font-weight:700; color:var(--primary-dark);">יתרה מסונכרנת (בנק + שורה תחתונה)</div>
+            <div style="font-size:0.7rem; color:var(--text-muted);" id="synced-bank-sub">מצב חשבון בנק משוקלל עם תזרים החודש</div>
+          </div>
+          <div class="stat-value" id="synced-bank-total" style="font-size:1.15rem;">₪0</div>
         </div>
       </div>
 
@@ -996,6 +1043,7 @@
   const DEFAULT_DATA = {
     activeMonth: 'חודש טיפוסי',
     months: ['נובמבר', 'דצמבר', 'חודש טיפוסי'],
+    bankBalances: {},
     budgetItems: [
       // הכנסות
       { id: 'inc1', type: 'income', cat: 'הכנסות', name: 'שכר ישראל', values: {} },
@@ -1106,10 +1154,12 @@
       : base.realEstate;
     const merchantRules = (raw.merchantRules && typeof raw.merchantRules === 'object') ? raw.merchantRules : {};
     const knownMerchants = Array.isArray(raw.knownMerchants) ? raw.knownMerchants : [];
+    const bankBalances = (raw.bankBalances && typeof raw.bankBalances === 'object') ? raw.bankBalances : {};
 
     return {
       activeMonth,
       months,
+      bankBalances,
       budgetItems,
       loans,
       savings,
@@ -1213,15 +1263,23 @@
 
     const badge = document.getElementById('balance-badge');
     if (balance > 0) {
-      badge.textContent = 'עודף תקציבי 👍';
+      badge.textContent = 'עודף 👍';
       badge.className = 'badge badge-success';
     } else if (balance < 0) {
-      badge.textContent = 'חריגה מהתקציב ⚠️';
+      badge.textContent = 'חריגה ⚠️';
       badge.className = 'badge badge-danger';
     } else {
       badge.textContent = 'מאוזן';
       badge.className = 'badge badge-primary';
     }
+
+    if (!appData.bankBalances) appData.bankBalances = {};
+    const rawBank = appData.bankBalances[m];
+    const bankInput = document.getElementById('bank-balance-input');
+    if (bankInput) {
+      bankInput.value = (rawBank !== undefined && rawBank !== null && rawBank !== '') ? rawBank : '';
+    }
+    updateSyncedBankDisplay(Number(rawBank) || 0, balance);
 
     const pct = totalIncome > 0 ? Math.min(100, Math.round((totalExpense / totalIncome) * 100)) : (totalExpense > 0 ? 100 : 0);
     document.getElementById('budget-pct-label').textContent = pct + '%';
@@ -1278,6 +1336,45 @@
   function toggleCat(key) {
     collapsedCats[key] = !collapsedCats[key];
     renderBudget();
+  }
+
+  function getCurrentMonthlyBalance() {
+    const m = appData.activeMonth;
+    let inc = 0, exp = 0;
+    appData.budgetItems.forEach(item => {
+      const val = Number((item.values || {})[m]) || 0;
+      if (item.type === 'income') inc += val;
+      else exp += val;
+    });
+    return inc - exp;
+  }
+
+  function updateSyncedBankDisplay(bankVal, monthlyBal) {
+    const syncedTotal = bankVal + monthlyBal;
+    const syncedEl = document.getElementById('synced-bank-total');
+    const subEl = document.getElementById('synced-bank-sub');
+    if (syncedEl) {
+      syncedEl.textContent = formatILS(syncedTotal);
+      syncedEl.className = 'stat-value ' + (syncedTotal >= 0 ? 'text-success' : 'text-danger');
+    }
+    if (subEl) {
+      const sign = monthlyBal >= 0 ? '+' : '';
+      subEl.textContent = `${formatILS(bankVal)} בבנק ${sign}${formatILS(monthlyBal)} שורה תחתונה`;
+    }
+  }
+
+  function previewBankSync(val) {
+    const bankVal = val === '' || val === '-' ? 0 : (Number(val) || 0);
+    updateSyncedBankDisplay(bankVal, getCurrentMonthlyBalance());
+  }
+
+  function updateBankBalance(val) {
+    if (!appData.bankBalances) appData.bankBalances = {};
+    const m = appData.activeMonth;
+    appData.bankBalances[m] = val === '' ? '' : (Number(val) || 0);
+    saveData();
+    updateSyncedBankDisplay(Number(appData.bankBalances[m]) || 0, getCurrentMonthlyBalance());
+    showToast('מצב חשבון הבנק עודכן וסונכרן');
   }
 
   function updateBudgetVal(id, val) {
