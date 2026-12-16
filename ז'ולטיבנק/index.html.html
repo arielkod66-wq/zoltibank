@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="application-name" content="ז'ולטיבנק" />
+  <meta name="apple-mobile-web-app-title" content="ז'ולטיבנק" />
+  <meta name="theme-color" content="#0f4c81" />
+  <title>ז'ולטיבנק</title>
+  <link rel="icon" type="image/jpeg" href="icon.jpg" />
+  <link rel="apple-touch-icon" href="icon.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <!-- Libraries for client-side Excel/CSV & PDF statement parsing -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --primary: #0f4c81;
+      --primary-light: #e6f0fa;
+      --primary-dark: #0a355c;
+      --accent: #0d9488;
+      --accent-light: #ccfbf1;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --purple: #7c3aed;
+      --purple-bg: #ede9fe;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --nav-height: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: calc(var(--nav-height) + 24px);
+    }
+
+    .app-container {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    .top-bar-title {
+      min-width: 0;
+    }
+
+    .top-bar-title h1 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar-title p {
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sync-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sync-btn.highlight {
+      background: var(--accent);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .sync-btn:active {
+      opacity: 0.85;
+    }
+
+    /* Views */
+    .view-section {
+      display: none;
+      padding: 14px;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Summary */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-primary { background: var(--primary-light); color: var(--primary); }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-purple { background: var(--purple-bg); color: var(--purple); }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .stat-box.full {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .text-success { color: var(--success); }
+    .text-danger { color: var(--danger); }
+    .text-primary { color: var(--primary); }
+    .text-warning { color: var(--warning); }
+
+    /* Import Banner CTA */
+    .import-banner {
+      background: linear-gradient(135deg, #0f4c81 0%, #0d9488 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.22);
+      cursor: pointer;
+    }
+
+    .import-banner:active {
+      opacity: 0.92;
+    }
+
+    .import-banner h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .import-banner p {
+      font-size: 0.76rem;
+      opacity: 0.9;
+    }
+
+    .import-banner-btn {
+      background: #fff;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 8px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-fill.success { background: var(--success); }
+    .progress-fill.danger { background: var(--danger); }
+    .progress-fill.warning { background: var(--warning); }
+
+    /* Month Selector Pills */
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .pill-row::-webkit-scrollbar { display: none; }
+
+    .pill {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Form Rows & Inputs */
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .item-row:last-child {
+      border-bottom: none;
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .item-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .money-input-wrap {
+      position: relative;
+      width: 118px;
+      flex-shrink: 0;
+    }
+
+    .money-input {
+      width: 100%;
+      padding: 8px 10px 8px 24px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: left;
+      direction: ltr;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .money-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .currency-symbol {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.15s;
+    }
+
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-danger-soft { background: var(--danger-bg); color: var(--danger); padding: 6px 10px; font-size: 0.78rem; width: auto; }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; width: auto; }
+
+    /* Accordion toggle */
+    .cat-body.collapsed {
+      display: none;
+    }
+
+    /* Dynamic Cards (Loans, Savings, Goals) */
+    .entity-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .entity-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .entity-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .field-input, .field-select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      height: var(--nav-height);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 50;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .nav-icon {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 520px;
+      border-radius: 20px 20px 0 0;
+      padding: 18px 16px 26px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      position: sticky;
+      top: -18px;
+      background: var(--surface);
+      padding: 6px 0 10px;
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .close-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    /* Upload Dropzone */
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 14px;
+      padding: 20px 14px;
+      text-align: center;
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .dropzone:hover, .dropzone:active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    /* Imported Tx Card */
+    .tx-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .tx-card.flagged {
+      border-color: #fca5a5;
+      background: #fff8f8;
+    }
+
+    .tx-card.excluded {
+      opacity: 0.45;
+    }
+
+    .tx-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tx-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .gap-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+    .gap-row:last-child { border-bottom: none; }
+
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <!-- Top Header -->
+  <header class="top-bar">
+    <div class="top-bar-title">
+      <h1>ז׳ולטיבנק • משפחת ז׳ולטי</h1>
+      <p id="header-subtitle">ישראל ואבישג • נשמר אוטומטית</p>
+    </div>
+    <div class="top-actions">
+      <button class="sync-btn highlight" onclick="openImportModal()">
+        <span>📄</span>
+        <span>ייבוא אשראי</span>
+      </button>
+      <button class="sync-btn" onclick="openSyncModal()">
+        <span>☁️</span>
+        <span>ענן</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast">נשמר!</div>
+
+  <!-- ================= TAB 1: מאזן חודשי ================= -->
+  <section id="view-budget" class="view-section active">
+    <div class="pill-row" id="month-pills"></div>
+
+    <!-- Credit Card / Bank Import Banner -->
+    <div class="import-banner" onclick="openImportModal()">
+      <div>
+        <h3>💳 סנכרון חיובי אשראי (Excel / PDF)</h3>
+        <p>העלו פירוט חודשי — יסווג אוטומטית ויזהה חיובים שלא תוקצבו</p>
+      </div>
+      <div class="import-banner-btn">העלה קובץ</div>
+    </div>
+
+    <div class="card">
+      <div class="hero-grid">
+        <div class="stat-box">
+          <div class="stat-label">סה״כ הכנסות</div>
+          <div class="stat-value text-success" id="sum-income">₪0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">סה״כ הוצאות</div>
+          <div class="stat-value text-danger" id="sum-expense">₪0</div>
+        </div>
+        <div class="stat-box full">
+          <div>
+            <div class="stat-label">שורה תחתונה (יתרה חודשית)</div>
+            <div class="stat-value" id="sum-balance">₪0</div>
+          </div>
+          <span class="badge" id="balance-badge">מאוזן</span>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>ניצול הכנסות להוצאות</span>
+          <span id="budget-pct-label">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="budget-progress" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Budget Categories Container -->
+    <div id="budget-categories"></div>
+
+    <button class="btn btn-outline" onclick="openAddBudgetItemModal()">+ הוסף סעיף הכנסה או הוצאה</button>
+  </section>
+
+  <!-- ================= TAB 2: התחייבויות ================= -->
+  <section id="view-loans" class="view-section">
+    <div class="card">
+      <div class="hero-grid">
+        <div class="stat-box">
+          <div class="stat-label">יתרת חובות כוללת</div>
+          <div class="stat-value text-danger" id="loans-total-balance">₪0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">החזר חודשי כולל</div>
+          <div class="stat-value text-primary" id="loans-total-monthly">₪0</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>התקדמות סגירת חובות (מתוך סכום מקורי)</span>
+          <span id="loans-paid-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill success" id="loans-progress" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header" style="cursor:default">
+        <div class="card-title">📋 הלוואות, אשראי ומשכנתא</div>
+        <button class="btn btn-primary btn-sm" onclick="addLoan()">+ הוסף</button>
+      </div>
+      <div id="loans-list"></div>
+    </div>
+
+    <!-- Accelerated Payoff / Consolidation Simulator -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">⚡ סימולטור כיסוי מואץ / פריסה מחדש</div>
+      <div class="entity-grid">
+        <div class="field-group">
+          <label>סכום חד-פעמי לכיסוי (₪)</label>
+          <input type="number" inputmode="decimal" class="field-input" id="sim-lump-sum" value="0" oninput="calcLoanAccelerator()" />
+        </div>
+        <div class="field-group">
+          <label>תוספת חודשית לסגירה (₪)</label>
+          <input type="number" inputmode="decimal" class="field-input" id="sim-extra-monthly" value="500" oninput="calcLoanAccelerator()" />
+        </div>
+      </div>
+      <div class="stat-box" style="margin-top:10px;" id="loan-accel-result">
+        הזינו נתונים כדי לראות תוך כמה חודשים החובות ייסגרו.
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 3: פנסיה וחסכונות ================= -->
+  <section id="view-savings" class="view-section">
+    <div class="card">
+      <div class="hero-grid">
+        <div class="stat-box">
+          <div class="stat-label">חסכונות ונכסים</div>
+          <div class="stat-value text-success" id="sav-liquid-total">₪0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">צבירה פנסיונית</div>
+          <div class="stat-value text-primary" id="sav-pension-total">₪0</div>
+        </div>
+        <div class="stat-box full">
+          <div>
+            <div class="stat-label">שווי נקי משפחתי (נכסים + חסכונות פחות חובות)</div>
+            <div class="stat-value" id="net-worth-total">₪0</div>
+          </div>
+          <span class="badge badge-primary" id="sav-monthly-deposit">הפקדה: ₪0/חודש</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header" style="cursor:default">
+        <div class="card-title">🏦 קופות, קרנות השתלמות ונכסים</div>
+        <button class="btn btn-primary btn-sm" onclick="addSaving()">+ הוסף</button>
+      </div>
+      <div id="savings-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 4: יעדים ================= -->
+  <section id="view-goals" class="view-section">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">🎯 מדי התקדמות ליעדים</div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+        מעקב ברור אחר כל יעד משפחתי — כמה נצבר, כמה נשאר ומתי נגיע למטרה.
+      </p>
+      <div id="goals-list"></div>
+      <button class="btn btn-primary" style="margin-top:8px;" onclick="addGoal()">+ הוסף יעד חדש</button>
+    </div>
+  </section>
+
+  <!-- ================= TAB 5: סימולטור דירה ================= -->
+  <section id="view-realestate" class="view-section">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">🏠 סימולטור רכישת / שדרוג דירה</div>
+      <div class="pill-row" id="re-mode-pills">
+        <button class="pill active" onclick="setReMode('buy', this)">רכישה למגורים</button>
+        <button class="pill" onclick="setReMode('upgrade', this)">שדרוג דירה</button>
+        <button class="pill" onclick="setReMode('invest', this)">דירה להשקעה</button>
+      </div>
+
+      <div id="re-inputs"></div>
+
+      <div class="stat-box" style="margin-top:12px; background:var(--primary-light); border-color:#bfdbfe;" id="re-results"></div>
+    </div>
+  </section>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('budget', this)">
+      <span class="nav-icon">💳</span>
+      <span>מאזן חודשי</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('loans', this)">
+      <span class="nav-icon">📉</span>
+      <span>התחייבויות</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('savings', this)">
+      <span class="nav-icon">🏦</span>
+      <span>חסכונות</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('goals', this)">
+      <span class="nav-icon">🎯</span>
+      <span>יעדים</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('realestate', this)">
+      <span class="nav-icon">🏠</span>
+      <span>רכישת נכס</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ================= MODAL: IMPORT CREDIT CARD STATEMENT ================= -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3 style="font-size:1.05rem;">💳 ייבוא וניתוח פירוט אשראי</h3>
+      <button class="close-btn" onclick="closeModal('import-modal')">✕</button>
+    </div>
+
+    <!-- Step 1: Upload File -->
+    <div id="import-step-upload">
+      <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:12px;">
+        בחרו קובץ <strong>אקסל (.xlsx / .csv)</strong> או <strong>PDF</strong> מחברת האשראי (מקס, ישראכרט, כאל, אמקס). המערכת תסווג הכל אוטומטית עבור חודש: <strong id="import-target-month-label"></strong>.
+      </p>
+
+      <input type="file" id="cc-file-input" accept=".xlsx,.xls,.csv,.pdf" style="display:none" onchange="handleStatementFile(event)" />
+      <div class="dropzone" onclick="document.getElementById('cc-file-input').click()">
+        <div style="font-size:2rem; margin-bottom:6px;">📂</div>
+        <div style="font-weight:700; font-size:0.95rem; color:var(--primary);">לחצו לבחירת קובץ אשראי</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">תומך ב-Excel, CSV ו-PDF מחברות האשראי</div>
+      </div>
+
+      <div id="import-loading" style="display:none; text-align:center; padding:16px; font-weight:700; color:var(--primary);">
+        ⏳ קורא ומנתח את העסקאות בקובץ...
+      </div>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:0.78rem; color:var(--text-muted);">רוצים לראות איך זה עובד לפני העלאת קובץ אמיתי?</span>
+        <button class="btn btn-outline btn-sm" onclick="loadDemoStatement()">✨ טען דוגמה</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Review & Anomaly Detection -->
+    <div id="import-step-review" style="display:none;">
+      <div class="hero-grid" style="margin-bottom:10px;">
+        <div class="stat-box">
+          <div class="stat-label">סה״כ עסקאות שנבחרו</div>
+          <div class="stat-value text-primary" id="imp-total-sum">₪0</div>
+        </div>
+        <div class="stat-box" style="background:var(--danger-bg); border-color:#fecaca;">
+          <div class="stat-label text-danger">חיובים שלא נרשמו / חדשים</div>
+          <div class="stat-value text-danger" id="imp-flagged-count">0</div>
+        </div>
+      </div>
+
+      <!-- Discrepancy & Unplanned Summary Card -->
+      <div class="card" style="background:#fffbeb; border-color:#fde68a; padding:12px; margin-bottom:10px;" id="imp-insights-box"></div>
+
+      <!-- Filter Pills -->
+      <div class="pill-row" style="margin-bottom:8px;">
+        <button class="pill active" id="filter-all-btn" onclick="setImportFilter('all')">הכל (<span id="cnt-all">0</span>)</button>
+        <button class="pill" id="filter-flagged-btn" onclick="setImportFilter('flagged')">⚠️ לבדיקה / לא תוקצבו (<span id="cnt-flagged">0</span>)</button>
+      </div>
+
+      <!-- Transactions List -->
+      <div id="imp-tx-list" style="max-height: 42vh; overflow-y: auto; margin-bottom: 12px;"></div>
+
+      <!-- Merge Strategy -->
+      <div class="field-group" style="margin-bottom:12px;">
+        <label>אופן עדכון במאזן של <span id="imp-merge-month"></span>:</label>
+        <select id="imp-merge-mode" class="field-select">
+          <option value="replace">עדכן / החלף סכומי סעיפים לפי הפירוט (מומלץ בסוף חודש)</option>
+          <option value="add">הוסף לסכומים שכבר רשומים ידנית (למשל בנוסף למזומן)</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="resetImportModal()">⬅️ קובץ אחר</button>
+        <button class="btn btn-primary" style="flex:2;" onclick="applyImportedTransactions()">✅ סנכרן למאזן החודשי</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sync & Share Modal -->
+<div class="modal-backdrop" id="sync-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3 style="font-size:1.05rem;">☁️ שיתוף וסנכרון בין מכשירים</h3>
+      <button class="close-btn" onclick="closeModal('sync-modal')">✕</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
+      הנתונים נשמרים אוטומטית בטלפון. כדי שישראל ואבישג יוכלו לסנכרן ביניהם או לפתוח ממכשיר אחר:
+    </p>
+
+    <div class="card" style="background:var(--surface-alt); margin-bottom:12px;">
+      <div style="font-weight:700; font-size:0.9rem; margin-bottom:6px;">1. סנכרון ענן חי (Firebase Realtime DB)</div>
+      <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px;">
+        הדביקו את כתובת מסד הנתונים שלכם עם סיומת <code>.json</code> לסנכרון משותף חי:
+      </p>
+      <input type="url" id="cloud-url-input" class="field-input" placeholder="https://zolty-finance-default-rtdb.europe-west1.firebasedatabase.app/zolty_84920.json" style="direction:ltr; margin-bottom:8px;" />
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="saveCloudUrl(true)">☁️ שמור וסנכרן</button>
+        <button class="btn btn-accent btn-sm" style="flex:1;" onclick="pullFromCloud(false)">🔄 משוך מהענן</button>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%;" onclick="copyCloudUrl()">📋 העתק כתובת ענן לשליחה למכשיר השני</button>
+    </div>
+
+    <div class="card" style="background:var(--surface-alt); margin-bottom:12px;">
+      <div style="font-weight:700; font-size:0.9rem; margin-bottom:6px;">2. שיתוף ידני מהיר בוואטסאפ / העתקה</div>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+        שלחו את קוד הנתונים המעודכן לבן/בת הזוג בלחיצה אחת:
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="shareSyncCode()">📤 שתף עדכון</button>
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copySyncCode()">📋 העתק קוד</button>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--surface-alt); margin-bottom:0;">
+      <div style="font-weight:700; font-size:0.9rem; margin-bottom:6px;">3. טעינת קוד ידני שהתקבל</div>
+      <textarea id="import-code-input" rows="3" class="field-input" placeholder="הדביקו כאן את קוד הסנכרון שקיבלתם..." style="font-size:0.8rem; margin-bottom:8px;"></textarea>
+      <button class="btn btn-accent btn-sm" onclick="importSyncCode()">📥 טען נתונים למכשיר</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Budget Item Modal -->
+<div class="modal-backdrop" id="budget-item-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3 style="font-size:1.05rem;">➕ הוספת סעיף לתקציב</h3>
+      <button class="close-btn" onclick="closeModal('budget-item-modal')">✕</button>
+    </div>
+    <div class="field-group" style="margin-bottom:10px;">
+      <label>סוג סעיף</label>
+      <select id="new-item-type" class="field-select">
+        <option value="income">הכנסה</option>
+        <option value="fixed">הוצאה קבועה</option>
+        <option value="variable" selected>הוצאה משתנה</option>
+      </select>
+    </div>
+    <div class="field-group" style="margin-bottom:10px;">
+      <label>קטגוריה</label>
+      <input type="text" id="new-item-cat" class="field-input" placeholder="למשל: אוכל וקניות / דיור / הכנסות" value="שונות" />
+    </div>
+    <div class="field-group" style="margin-bottom:14px;">
+      <label>שם הסעיף</label>
+      <input type="text" id="new-item-name" class="field-input" placeholder="למשל: חוג שחייה / בונוס" />
+    </div>
+    <button class="btn btn-primary" onclick="confirmAddBudgetItem()">הוסף לתקציב</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'zolty_family_finance_v1';
+  const CLOUD_URL_KEY = 'zolty_cloud_url_v1';
+
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  const DEFAULT_DATA = {
+    activeMonth: 'חודש טיפוסי',
+    months: ['נובמבר', 'דצמבר', 'חודש טיפוסי'],
+    budgetItems: [
+      // הכנסות
+      { id: 'inc1', type: 'income', cat: 'הכנסות', name: 'שכר ישראל', values: {} },
+      { id: 'inc2', type: 'income', cat: 'הכנסות', name: 'שכר אבישג', values: {} },
+      { id: 'inc3', type: 'income', cat: 'הכנסות', name: 'עבודה נוספת', values: {} },
+      { id: 'inc4', type: 'income', cat: 'הכנסות', name: 'קצבת ילדים וקצבאות', values: {} },
+      { id: 'inc5', type: 'income', cat: 'הכנסות', name: 'הכנסה מנכס / סיוע', values: {} },
+
+      // הוצאות קבועות - דיור
+      { id: 'fix1', type: 'fixed', cat: 'דיור וחשבונות', name: 'משכנתא / שכר דירה', values: {} },
+      { id: 'fix2', type: 'fixed', cat: 'דיור וחשבונות', name: 'ארנונה וועד בית', values: {} },
+      { id: 'fix3', type: 'fixed', cat: 'דיור וחשבונות', name: 'חשמל, מים וגז', values: {} },
+      { id: 'fix4', type: 'fixed', cat: 'דיור וחשבונות', name: 'תקשורת (נייד, אינטרנט, כבלים)', values: {} },
+
+      // הוצאות קבועות - ילדים וחינוך
+      { id: 'fix5', type: 'fixed', cat: 'ילדים וחינוך', name: 'מעון / מטפלת / צהרון', values: {} },
+      { id: 'fix6', type: 'fixed', cat: 'ילדים וחינוך', name: 'בי״ס, חוגים ושיעורי עזר', values: {} },
+
+      // הוצאות קבועות - ביטוחים ומימון
+      { id: 'fix7', type: 'fixed', cat: 'ביטוחים ומימון', name: 'ביטוחי בריאות, חיים ודירה', values: {} },
+      { id: 'fix8', type: 'fixed', cat: 'ביטוחים ומימון', name: 'ביטוח רכב ורישוי', values: {} },
+      { id: 'fix9', type: 'fixed', cat: 'ביטוחים ומימון', name: 'החזרי הלוואות חודשיים', values: {} },
+      { id: 'fix10', type: 'fixed', cat: 'ביטוחים ומימון', name: 'הפקדות לחיסכון ותרומות', values: {} },
+
+      // הוצאות משתנות
+      { id: 'var1', type: 'variable', cat: 'אוכל וקניות', name: 'מכולת וסופר', values: {} },
+      { id: 'var2', type: 'variable', cat: 'אוכל וקניות', name: 'אוכל בחוץ ובתי קפה', values: {} },
+      { id: 'var3', type: 'variable', cat: 'אוכל וקניות', name: 'תינוק / פארם וטיפוח', values: {} },
+      { id: 'var4', type: 'variable', cat: 'רכב ופנאי', name: 'דלק, חניה וכביש 6', values: {} },
+      { id: 'var5', type: 'variable', cat: 'רכב ופנאי', name: 'ביגוד והנעלה', values: {} },
+      { id: 'var6', type: 'variable', cat: 'רכב ופנאי', name: 'בילויים, מתנות וימי הולדת', values: {} },
+      { id: 'var7', type: 'variable', cat: 'רכב ופנאי', name: 'הוצאות רפואיות / שיניים', values: {} },
+      { id: 'var8', type: 'variable', cat: 'רכב ופנאי', name: 'מזומן ושונות', values: {} }
+    ],
+    loans: [
+      { id: 'l1', name: 'הלוואת תלוש / בנק', original: 50000, balance: 32000, monthly: 1150, rate: 4.5 },
+      { id: 'l2', name: 'מסגרת אשראי / עו״ש', original: 15000, balance: 0, monthly: 0, rate: 8.0 }
+    ],
+    savings: [
+      { id: 's1', category: 'pension', name: 'קרן פנסיה - ישראל (מיטב/מנורה)', balance: 120000, monthly: 1800, yieldRate: 4.5, liquid: false },
+      { id: 's2', category: 'pension', name: 'קרן פנסיה - אבישג (מנורה)', balance: 95000, monthly: 1400, yieldRate: 4.5, liquid: false },
+      { id: 's3', category: 'pension', name: 'קופת גמל - אבישג (אלטשולר)', balance: 25000, monthly: 0, yieldRate: 4.5, liquid: false },
+      { id: 's4', category: 'liquid', name: 'קרן השתלמות - ישראל', balance: 45000, monthly: 1000, yieldRate: 5.0, liquid: false },
+      { id: 's5', category: 'liquid', name: 'קרן השתלמות - אבישג (עגור/מנורה)', balance: 52000, monthly: 850, yieldRate: 5.0, liquid: true },
+      { id: 's6', category: 'liquid', name: 'חיסכון ילדים / גמל להשקעה', balance: 18000, monthly: 300, yieldRate: 4.0, liquid: true },
+      { id: 's7', category: 'asset', name: 'רכב משפחתי (בניכוי בלון)', balance: 55000, monthly: 0, yieldRate: 0, liquid: false }
+    ],
+    goals: [
+      { id: 'g1', title: 'קרן ביטחון וחירום משפחתית', term: 'טווח קצר (עד 3 שנים)', target: 30000, current: 12000, monthly: 1000 },
+      { id: 'g2', title: 'הון עצמי לדירה / שדרוג', term: 'טווח ארוך (5+ שנים)', target: 450000, current: 115000, monthly: 2500 },
+      { id: 'g3', title: 'חופשה משפחתית שנתית', term: 'טווח קצר (עד 3 שנים)', target: 12000, current: 4500, monthly: 650 }
+    ],
+    realEstate: {
+      mode: 'buy',
+      price: 2200000,
+      equity: 550000,
+      extraCostsPct: 3.5,
+      years: 25,
+      rate: 4.8,
+      currentHomeValue: 1800000,
+      currentMortgage: 850000,
+      rentYieldPct: 3.5
+    },
+    merchantRules: {},
+    knownMerchants: []
+  };
+
+  // Built-in Israeli merchant keyword mappings
+  const KEYWORD_RULES = [
+    { itemId: 'var1', words: ['שופרסל', 'רמי לוי', 'יוחננוף', 'ויקטורי', 'אושר עד', 'חצי חינם', 'קרפור', 'carrefour', 'טיב טעם', 'am:pm', 'מכולת', 'ירקות', 'מאפייה', 'מאפיה', 'קצב', 'קשת טעמים', 'מחסני השוק', 'יינות ביתן', 'סופר יודה', 'פרש מרקט', 'מעדני', 'שוק'] },
+    { itemId: 'var2', words: ['וולט', 'wolt', 'תן ביס', 'tenbis', 'משלוחה', 'ארומה', 'aroma', 'מקדונלד', 'mcdonald', 'דומינוס', 'פיצה', 'pizza', 'סושי', 'sushi', 'קפה', 'cafe', 'שווארמה', 'פלאפל', 'מסעדה', 'בורגר', 'burger', 'גלידה', 'גולדה', 'רולדין', 'קופיקס', 'לנדוור', 'גרג', 'ביגה', 'קפאין'] },
+    { itemId: 'var3', words: ['סופר פארם', 'super-pharm', 'super pharm', 'בי פארם', 'be פארם', 'שילב', 'מוצצים', 'בייבי', 'טיטולים', 'מספרה', 'ספר ', 'קוסמטיקה', 'ללין', 'laline', 'סבון', 'פארם'] },
+    { itemId: 'var4', words: ['פז ', 'פז ילו', 'סונול', 'דלק', 'דור אלון', 'תפוז', 'ten ', 'כביש 6', 'פנגו', 'pango', 'סלופארק', 'cellopark', 'חניון', 'חניה', 'איילון', 'מנהרות', 'רב קו', 'מוביט', 'moovit', 'גט טקסי', 'gett', 'רכבת ישראל', 'אגד', 'דן ', 'קווים', 'מטרופולין'] },
+    { itemId: 'var5', words: ['זארה', 'zara', 'קסטרו', 'castro', 'פוקס', 'fox', 'הודיז', 'hoodies', 'אורבניקה', 'urbanica', 'טרמינל', 'terminal', 'שיין', 'shein', 'נקסט', 'next', 'אמריקן איגל', 'דלתא', 'גולף', 'נייק', 'nike', 'אדידס', 'adidas', 'פוט לוקר', 'נעלי', 'ביגוד', 'h&m', 'מנגו', 'mango', 'רנואר', 'תמנון', 'אופנת'] },
+    { itemId: 'var6', words: ['סינמה', 'פלאנט', 'קולנוע', 'באולינג', 'משחקייה', 'משחקיה', 'השעשועים', 'עידן 2000', 'הפיראט', 'טויס', 'סטימצקי', 'צומת ספרים', 'נטפליקס', 'netflix', 'ספוטיפיי', 'spotify', 'apple.com', 'google', 'youtube', 'פרחים', 'מתנות', 'הצגה', 'תיאטרון'] },
+    { itemId: 'var7', words: ['מכבי', 'כללית', 'מאוחדת', 'לאומית', 'בית מרקחת', 'שיניים', 'רופא', 'מרפאה', 'אופטיקה', 'הלפרין', 'אירוקה'] },
+    { itemId: 'fix2', words: ['עיריית', 'מועצה מקומית', 'ארנונה', 'ועד בית'] },
+    { itemId: 'fix3', words: ['החשמל', 'חשמל', 'אלקטרה פאוור', 'מי אביבים', 'הגיחון', 'תאגיד מים', 'מים', 'אמישראגז', 'פזגז', 'סופרגז'] },
+    { itemId: 'fix4', words: ['פרטנר', 'partner', 'סלקום', 'cellcom', 'פלאפון', 'pelephone', 'הוט', 'hot', 'בזק', 'bezeq', 'yes', 'יס ', 'גולן טלקום', '012', '019', 'wecom'] },
+    { itemId: 'fix7', words: ['הראל', 'מגדל', 'מנורה', 'הפניקס', 'כלל ביטוח', 'ביטוח ישיר', 'aig', 'ליברה', 'שלמה ביטוח'] },
+    { itemId: 'fix8', words: ['רישוי', 'מוסך', 'טסט', 'צמיגי'] },
+    { itemId: 'fix6', words: ['חוג', 'מתנ"ס', 'מתנס', 'צהרון', 'מעון', 'גן ילדים', 'בית ספר'] }
+  ];
+
+  // Reconstruct empty objects/arrays that Firebase Realtime DB omits on save
+  function normalizeAppData(raw) {
+    const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    if (!raw || typeof raw !== 'object') return base;
+
+    const months = (Array.isArray(raw.months) && raw.months.length > 0) ? raw.months : base.months;
+    const activeMonth = raw.activeMonth || months[months.length - 1];
+
+    const budgetItems = (Array.isArray(raw.budgetItems) && raw.budgetItems.length > 0)
+      ? raw.budgetItems.map(it => ({
+          id: it.id || ('item_' + Math.random()),
+          type: it.type || 'variable',
+          cat: it.cat || 'שונות',
+          name: it.name || 'סעיף',
+          values: (it.values && typeof it.values === 'object') ? it.values : {}
+        }))
+      : base.budgetItems;
+
+    const loans = Array.isArray(raw.loans) ? raw.loans : [];
+    const savings = Array.isArray(raw.savings) ? raw.savings : [];
+    const goals = Array.isArray(raw.goals) ? raw.goals : [];
+    const realEstate = (raw.realEstate && typeof raw.realEstate === 'object')
+      ? Object.assign({}, base.realEstate, raw.realEstate)
+      : base.realEstate;
+    const merchantRules = (raw.merchantRules && typeof raw.merchantRules === 'object') ? raw.merchantRules : {};
+    const knownMerchants = Array.isArray(raw.knownMerchants) ? raw.knownMerchants : [];
+
+    return {
+      activeMonth,
+      months,
+      budgetItems,
+      loans,
+      savings,
+      goals,
+      realEstate,
+      merchantRules,
+      knownMerchants
+    };
+  }
+
+  let appData = loadData();
+  let collapsedCats = {};
+  let parsedImportTxs = [];
+  let importFilter = 'all';
+
+  function loadData() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        return normalizeAppData(JSON.parse(saved));
+      }
+    } catch (e) {}
+    return normalizeAppData(null);
+  }
+
+  function saveData(skipCloud = false) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    if (!skipCloud) {
+      pushToCloudSilent();
+    }
+  }
+
+  function formatILS(num) {
+    const n = Math.round(Number(num) || 0);
+    return '₪' + n.toLocaleString('he-IL');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  /* Navigation */
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    document.getElementById('view-' + tabName).classList.add('active');
+    btn.classList.add('active');
+    renderAll();
+  }
+
+  /* ================= RENDER BUDGET ================= */
+  function renderMonths() {
+    const wrap = document.getElementById('month-pills');
+    wrap.innerHTML = appData.months.map(m => `
+      <button class="pill ${m === appData.activeMonth ? 'active' : ''}" onclick="selectMonth('${m}')">${m}</button>
+    `).join('') + `<button class="pill" onclick="addNewMonth()">+ חודש</button>`;
+  }
+
+  function selectMonth(m) {
+    appData.activeMonth = m;
+    saveData();
+    renderBudget();
+  }
+
+  function addNewMonth() {
+    const name = prompt('שם החודש החדש (למשל: ינואר 2027):');
+    if (name && name.trim()) {
+      const clean = name.trim();
+      if (!appData.months.includes(clean)) {
+        appData.months.push(clean);
+      }
+      appData.activeMonth = clean;
+      saveData();
+      renderBudget();
+    }
+  }
+
+  function renderBudget() {
+    renderMonths();
+    const m = appData.activeMonth;
+    let totalIncome = 0;
+    let totalExpense = 0;
+
+    appData.budgetItems.forEach(item => {
+      if (!item.values) item.values = {};
+      const val = Number(item.values[m]) || 0;
+      if (item.type === 'income') totalIncome += val;
+      else totalExpense += val;
+    });
+
+    const balance = totalIncome - totalExpense;
+    document.getElementById('sum-income').textContent = formatILS(totalIncome);
+    document.getElementById('sum-expense').textContent = formatILS(totalExpense);
+
+    const balEl = document.getElementById('sum-balance');
+    balEl.textContent = formatILS(balance);
+    balEl.className = 'stat-value ' + (balance >= 0 ? 'text-success' : 'text-danger');
+
+    const badge = document.getElementById('balance-badge');
+    if (balance > 0) {
+      badge.textContent = 'עודף תקציבי 👍';
+      badge.className = 'badge badge-success';
+    } else if (balance < 0) {
+      badge.textContent = 'חריגה מהתקציב ⚠️';
+      badge.className = 'badge badge-danger';
+    } else {
+      badge.textContent = 'מאוזן';
+      badge.className = 'badge badge-primary';
+    }
+
+    const pct = totalIncome > 0 ? Math.min(100, Math.round((totalExpense / totalIncome) * 100)) : (totalExpense > 0 ? 100 : 0);
+    document.getElementById('budget-pct-label').textContent = pct + '%';
+    const prog = document.getElementById('budget-progress');
+    prog.style.width = pct + '%';
+    prog.className = 'progress-fill ' + (pct > 100 ? 'danger' : pct > 85 ? 'warning' : 'success');
+
+    // Group by category
+    const groups = {};
+    appData.budgetItems.forEach(item => {
+      const key = item.type + '::' + item.cat;
+      if (!groups[key]) groups[key] = { type: item.type, cat: item.cat, items: [] };
+      groups[key].items.push(item);
+    });
+
+    const container = document.getElementById('budget-categories');
+    container.innerHTML = Object.entries(groups).map(([key, grp]) => {
+      const catSum = grp.items.reduce((acc, it) => acc + (Number((it.values || {})[m]) || 0), 0);
+      const isIncome = grp.type === 'income';
+      const isCollapsed = !!collapsedCats[key];
+      return `
+        <div class="card">
+          <div class="card-header" onclick="toggleCat('${key}')">
+            <div class="card-title">
+              <span>${isIncome ? '💰' : grp.type === 'fixed' ? '📌' : '🛒'}</span>
+              <span>${grp.cat}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="badge ${isIncome ? 'badge-success' : 'badge-primary'}">${formatILS(catSum)}</span>
+              <span style="font-size:0.8rem; color:var(--text-muted);">${isCollapsed ? '▼' : '▲'}</span>
+            </div>
+          </div>
+          <div class="cat-body ${isCollapsed ? 'collapsed' : ''}">
+            ${grp.items.map(it => `
+              <div class="item-row">
+                <div class="item-info">
+                  <div class="item-name">${it.name}</div>
+                  <div class="item-sub">${grp.type === 'income' ? 'הכנסה' : grp.type === 'fixed' ? 'הוצאה קבועה' : 'הוצאה משתנה'}</div>
+                </div>
+                <div class="money-input-wrap">
+                  <input type="number" inputmode="decimal" class="money-input"
+                    value="${(it.values || {})[m] || ''}" placeholder="0"
+                    onchange="updateBudgetVal('${it.id}', this.value)" />
+                  <span class="currency-symbol">₪</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function toggleCat(key) {
+    collapsedCats[key] = !collapsedCats[key];
+    renderBudget();
+  }
+
+  function updateBudgetVal(id, val) {
+    const item = appData.budgetItems.find(x => x.id === id);
+    if (item) {
+      if (!item.values) item.values = {};
+      item.values[appData.activeMonth] = val === '' ? 0 : Number(val);
+      saveData();
+      renderBudget();
+      showToast('עודכן ונשמר');
+    }
+  }
+
+  function openAddBudgetItemModal() {
+    document.getElementById('new-item-name').value = '';
+    document.getElementById('budget-item-modal').classList.add('open');
+  }
+
+  function confirmAddBudgetItem() {
+    const type = document.getElementById('new-item-type').value;
+    const cat = document.getElementById('new-item-cat').value.trim() || 'שונות';
+    const name = document.getElementById('new-item-name').value.trim();
+    if (!name) return;
+    appData.budgetItems.push({
+      id: 'item_' + Date.now(),
+      type,
+      cat,
+      name,
+      values: {}
+    });
+    saveData();
+    closeModal('budget-item-modal');
+    renderBudget();
+    showToast('הסעיף נוסף בהצלחה');
+  }
+
+  /* ================= CREDIT CARD STATEMENT IMPORT ENGINE ================= */
+  function openImportModal() {
+    resetImportModal();
+    document.getElementById('import-target-month-label').textContent = appData.activeMonth;
+    document.getElementById('import-modal').classList.add('open');
+  }
+
+  function resetImportModal() {
+    document.getElementById('import-step-upload').style.display = 'block';
+    document.getElementById('import-step-review').style.display = 'none';
+    document.getElementById('import-loading').style.display = 'none';
+    document.getElementById('cc-file-input').value = '';
+    parsedImportTxs = [];
+    importFilter = 'all';
+  }
+
+  function normalizeMerchant(raw) {
+    return String(raw || '')
+      .replace(/["'״׳]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function classifyMerchant(merchantName) {
+    const clean = normalizeMerchant(merchantName);
+    const lower = clean.toLowerCase();
+
+    if (appData.merchantRules && appData.merchantRules[clean]) {
+      const exists = appData.budgetItems.some(b => b.id === appData.merchantRules[clean]);
+      if (exists) return appData.merchantRules[clean];
+    }
+
+    for (const rule of KEYWORD_RULES) {
+      for (const kw of rule.words) {
+        if (lower.includes(kw.toLowerCase())) {
+          if (appData.budgetItems.some(b => b.id === rule.itemId)) {
+            return rule.itemId;
+          }
+        }
+      }
+    }
+
+    const fallback = appData.budgetItems.find(b => b.id === 'var8') || appData.budgetItems.find(b => b.type !== 'income');
+    return fallback ? fallback.id : appData.budgetItems[0].id;
+  }
+
+  function parseNumberClean(val) {
+    if (typeof val === 'number') return val;
+    if (!val) return NaN;
+    const str = String(val)
+      .replace(/[₪$,\s]/g, '')
+      .replace(/ש"ח|ש״ח/g, '')
+      .trim();
+    if (!str || !/^-?\d+(\.\d+)?$/.test(str)) return NaN;
+    return parseFloat(str);
+  }
+
+  function looksLikeDate(val) {
+    const s = String(val || '').trim();
+    return /^\d{1,2}[\/\.\-]\d{1,2}([\/\.\-]\d{2,4})?$/.test(s) || /^\d{4}-\d{2}-\d{2}/.test(s);
+  }
+
+  function extractRowsFromMatrix(rows) {
+    const txs = [];
+    let headerIdx = -1;
+    let colMerchant = -1;
+    let colAmount = -1;
+    let colDate = -1;
+
+    for (let i = 0; i < Math.min(rows.length, 25); i++) {
+      const row = rows[i].map(c => String(c || '').trim());
+      const mIdx = row.findIndex(c => c.includes('שם בית עסק') || c.includes('בית עסק') || c.includes('תיאור') || c.includes('פרטים') || c.toLowerCase().includes('merchant'));
+      const aIdx = row.findIndex(c => c.includes('סכום חיוב') || c.includes('סכום עסקה') || c.includes('סכום') || c.includes('חובה') || c.toLowerCase().includes('amount'));
+      const dIdx = row.findIndex(c => c.includes('תאריך'));
+      if (mIdx !== -1 && aIdx !== -1) {
+        headerIdx = i;
+        colMerchant = mIdx;
+        colAmount = aIdx;
+        colDate = dIdx;
+        break;
+      }
+    }
+
+    const startRow = headerIdx !== -1 ? headerIdx + 1 : 0;
+    for (let i = startRow; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || row.length < 2) continue;
+
+      let merchant = '';
+      let amount = NaN;
+      let dateStr = '';
+
+      if (headerIdx !== -1) {
+        merchant = normalizeMerchant(row[colMerchant]);
+        amount = parseNumberClean(row[colAmount]);
+        if (colDate !== -1) dateStr = String(row[colDate] || '').trim();
+      } else {
+        for (let c = 0; c < row.length; c++) {
+          const cell = String(row[c] || '').trim();
+          if (!cell) continue;
+          if (!dateStr && looksLikeDate(cell)) {
+            dateStr = cell;
+            continue;
+          }
+          const num = parseNumberClean(cell);
+          if (!isNaN(num) && num !== 0 && Math.abs(num) < 200000) {
+            amount = num;
+          } else if (cell.length >= 2 && /[א-תa-zA-Z]/.test(cell) && !cell.includes('סה"כ') && !cell.includes('סה״כ')) {
+            if (cell.length > merchant.length) merchant = normalizeMerchant(cell);
+          }
+        }
+      }
+
+      if (!merchant || isNaN(amount) || amount <= 0) continue;
+      if (merchant.includes('סה"כ') || merchant.includes('סה״כ') || merchant.includes('יתרה')) continue;
+
+      txs.push({
+        date: dateStr || '',
+        merchant,
+        amount: Math.round(amount * 100) / 100
+      });
+    }
+    return txs;
+  }
+
+  async function parseExcelOrCsvFile(file) {
+    const buffer = await file.arrayBuffer();
+    if (window.XLSX) {
+      const wb = XLSX.read(buffer, { type: 'array' });
+      let allTxs = [];
+      for (const sheetName of wb.SheetNames) {
+        const sheet = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        allTxs = allTxs.concat(extractRowsFromMatrix(rows));
+      }
+      return allTxs;
+    } else {
+      let text = new TextDecoder('utf-8').decode(buffer);
+      if (text.includes('\uFFFD')) {
+        text = new TextDecoder('windows-1255').decode(buffer);
+      }
+      const rows = text.split(/\r?\n/).map(line => line.split(/,|\t|;/));
+      return extractRowsFromMatrix(rows);
+    }
+  }
+
+  async function parsePdfFile(file) {
+    if (!window.pdfjsLib) {
+      throw new Error('ספריית PDF לא נטענה. נסו להעלות קובץ אקסל או CSV.');
+    }
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const txs = [];
+
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      const linesMap = {};
+      content.items.forEach(item => {
+        const y = Math.round(item.transform[5] / 4) * 4;
+        if (!linesMap[y]) linesMap[y] = [];
+        linesMap[y].push({ x: item.transform[4], str: item.str });
+      });
+
+      const sortedYs = Object.keys(linesMap).map(Number).sort((a, b) => b - a);
+      for (const y of sortedYs) {
+        const lineItems = linesMap[y].sort((a, b) => b.x - a.x);
+        const lineText = lineItems.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+        const dateMatch = lineText.match(/(\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{2,4})/);
+        const nums = lineText.match(/-?\d{1,3}(?:,\d{3})*(?:\.\d{2})|-?\d+\.\d{2}/g);
+        if (dateMatch && nums && nums.length > 0) {
+          const amount = parseNumberClean(nums[nums.length - 1]);
+          let merchant = lineText
+            .replace(dateMatch[0], '')
+            .replace(nums[nums.length - 1], '')
+            .replace(/[₪]/g, '')
+            .trim();
+          merchant = normalizeMerchant(merchant);
+          if (merchant.length >= 2 && /[א-תa-zA-Z]/.test(merchant) && amount > 0 && !merchant.includes('סה"כ')) {
+            txs.push({ date: dateMatch[0], merchant, amount });
+          }
+        }
+      }
+    }
+    return txs;
+  }
+
+  async function handleStatementFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    document.getElementById('import-loading').style.display = 'block';
+    try {
+      const ext = file.name.split('.').pop().toLowerCase();
+      let rawTxs = [];
+      if (ext === 'pdf') {
+        rawTxs = await parsePdfFile(file);
+      } else {
+        rawTxs = await parseExcelOrCsvFile(file);
+      }
+
+      if (!rawTxs || rawTxs.length === 0) {
+        alert('לא הצלחנו לזהות שורות חיוב בקובץ זה. מומלץ להוריד מאתר האשראי קובץ אקסל (Excel / CSV) ולנסות שוב.');
+        document.getElementById('import-loading').style.display = 'none';
+        return;
+      }
+
+      prepareReviewScreen(rawTxs);
+    } catch (err) {
+      alert('שגיאה בקריאת הקובץ: ' + (err.message || 'נסו קובץ אקסל או CSV'));
+      document.getElementById('import-loading').style.display = 'none';
+    }
+  }
+
+  function loadDemoStatement() {
+    const demoTxs = [
+      { date: '02/12/2026', merchant: 'שופרסל דיל', amount: 642 },
+      { date: '05/12/2026', merchant: 'פז ילו תחנת דלק', amount: 235 },
+      { date: '08/12/2026', merchant: 'וולט WOLT משלוחים', amount: 148 },
+      { date: '11/12/2026', merchant: 'NETFLIX.COM מנוי חודשי', amount: 69 },
+      { date: '14/12/2026', merchant: 'סופר פארם', amount: 184 },
+      { date: '16/12/2026', merchant: 'זארה ZARA ישראל', amount: 420 },
+      { date: '19/12/2026', merchant: 'מכבי שירותי בריאות - שיניים', amount: 310 },
+      { date: '22/12/2026', merchant: 'רמי לוי שיווק השקמה', amount: 589 }
+    ];
+    prepareReviewScreen(demoTxs);
+  }
+
+  function prepareReviewScreen(rawTxs) {
+    const m = appData.activeMonth;
+    const knownSet = new Set((appData.knownMerchants || []).map(x => x.toLowerCase()));
+
+    parsedImportTxs = rawTxs.map((tx, idx) => {
+      const assignedItemId = classifyMerchant(tx.merchant);
+      const budgetItem = appData.budgetItems.find(b => b.id === assignedItemId);
+      const currentBudgetVal = budgetItem ? (Number((budgetItem.values || {})[m]) || 0) : 0;
+
+      const isUnbudgeted = currentBudgetVal === 0;
+      const isNewMerchant = knownSet.size > 0 && !knownSet.has(tx.merchant.toLowerCase());
+      const isUnclassified = assignedItemId === 'var8';
+
+      return {
+        uid: 'tx_' + idx,
+        date: tx.date,
+        merchant: tx.merchant,
+        amount: tx.amount,
+        itemId: assignedItemId,
+        included: true,
+        isUnbudgeted,
+        isNewMerchant,
+        isUnclassified
+      };
+    });
+
+    document.getElementById('import-step-upload').style.display = 'none';
+    document.getElementById('import-step-review').style.display = 'block';
+    document.getElementById('imp-merge-month').textContent = m;
+    renderImportReview();
+  }
+
+  function setImportFilter(mode) {
+    importFilter = mode;
+    document.getElementById('filter-all-btn').classList.toggle('active', mode === 'all');
+    document.getElementById('filter-flagged-btn').classList.toggle('active', mode === 'flagged');
+    renderImportReview();
+  }
+
+  function toggleTxIncluded(uid) {
+    const tx = parsedImportTxs.find(t => t.uid === uid);
+    if (tx) {
+      tx.included = !tx.included;
+      renderImportReview();
+    }
+  }
+
+  function changeTxCategory(uid, newItemId) {
+    const tx = parsedImportTxs.find(t => t.uid === uid);
+    if (tx) {
+      tx.itemId = newItemId;
+      if (!appData.merchantRules) appData.merchantRules = {};
+      appData.merchantRules[tx.merchant] = newItemId;
+      saveData();
+
+      const m = appData.activeMonth;
+      const budgetItem = appData.budgetItems.find(b => b.id === newItemId);
+      const currentBudgetVal = budgetItem ? (Number((budgetItem.values || {})[m]) || 0) : 0;
+      tx.isUnbudgeted = currentBudgetVal === 0;
+      tx.isUnclassified = newItemId === 'var8';
+
+      renderImportReview();
+      showToast('הסיווג נשמר לחודשים הבאים');
+    }
+  }
+
+  function renderImportReview() {
+    const m = appData.activeMonth;
+    const includedTxs = parsedImportTxs.filter(t => t.included);
+    const totalSum = includedTxs.reduce((s, t) => s + t.amount, 0);
+    const flaggedTxs = parsedImportTxs.filter(t => t.isUnbudgeted || t.isNewMerchant || t.isUnclassified);
+
+    document.getElementById('imp-total-sum').textContent = formatILS(totalSum);
+    document.getElementById('imp-flagged-count').textContent = flaggedTxs.length;
+    document.getElementById('cnt-all').textContent = parsedImportTxs.length;
+    document.getElementById('cnt-flagged').textContent = flaggedTxs.length;
+
+    const byItem = {};
+    includedTxs.forEach(t => {
+      byItem[t.itemId] = (byItem[t.itemId] || 0) + t.amount;
+    });
+
+    const gapRows = Object.entries(byItem).map(([itemId, impSum]) => {
+      const bItem = appData.budgetItems.find(b => b.id === itemId);
+      const manualVal = bItem ? (Number((bItem.values || {})[m]) || 0) : 0;
+      const diff = impSum - manualVal;
+      let statusBadge = '';
+      if (manualVal === 0) {
+        statusBadge = `<span class="badge badge-danger">לא נרשם מראש (+${formatILS(impSum)})</span>`;
+      } else if (diff > 0) {
+        statusBadge = `<span class="badge badge-warning">+${formatILS(diff)} מעל הרישום</span>`;
+      } else if (diff < 0) {
+        statusBadge = `<span class="badge badge-success">${formatILS(Math.abs(diff))} מתחת לרישום</span>`;
+      } else {
+        statusBadge = `<span class="badge badge-primary">תואם במדויק</span>`;
+      }
+      return `
+        <div class="gap-row">
+          <div>
+            <strong>${bItem ? bItem.name : 'אחר'}</strong>
+            <div style="font-size:0.74rem; color:var(--text-muted);">רשום: ${formatILS(manualVal)} • באשראי: ${formatILS(impSum)}</div>
+          </div>
+          ${statusBadge}
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('imp-insights-box').innerHTML = `
+      <div style="font-weight:800; font-size:0.88rem; margin-bottom:6px; color:#92400e;">
+        🔍 השוואת סעיפים וזיהוי חיובים שלא נרשמו:
+      </div>
+      ${gapRows || '<div style="font-size:0.8rem;">אין עסקאות מסומנות</div>'}
+    `;
+
+    const visibleTxs = importFilter === 'flagged' ? flaggedTxs : parsedImportTxs;
+    const optionsHtml = appData.budgetItems
+      .filter(b => b.type !== 'income')
+      .map(b => `<option value="${b.id}">${b.cat} • ${b.name}</option>`)
+      .join('');
+
+    document.getElementById('imp-tx-list').innerHTML = visibleTxs.map(tx => {
+      const isFlagged = tx.isUnbudgeted || tx.isNewMerchant || tx.isUnclassified;
+      return `
+        <div class="tx-card ${isFlagged ? 'flagged' : ''} ${!tx.included ? 'excluded' : ''}">
+          <div class="tx-top">
+            <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; flex:1;">
+              <input type="checkbox" ${tx.included ? 'checked' : ''} onchange="toggleTxIncluded('${tx.uid}')" style="margin-top:3px; width:17px; height:17px;" />
+              <div>
+                <div style="font-weight:700; font-size:0.9rem;">${tx.merchant}</div>
+                <div style="font-size:0.74rem; color:var(--text-muted);">${tx.date || 'חיוב חודשי'}</div>
+              </div>
+            </label>
+            <div style="font-weight:800; font-size:0.96rem; color:var(--text);">${formatILS(tx.amount)}</div>
+          </div>
+
+          ${isFlagged ? `
+          <div class="tx-badges">
+            ${tx.isUnbudgeted ? '<span class="badge badge-danger">⚠️ סעיף לא תוקצב החודש (₪0)</span>' : ''}
+            ${tx.isNewMerchant ? '<span class="badge badge-purple">🆕 בית עסק חדש / מנוי</span>' : ''}
+            ${tx.isUnclassified ? '<span class="badge badge-warning">❓ דורש סיווג ידני</span>' : ''}
+          </div>` : ''}
+
+          <select class="field-select" style="font-size:0.82rem; padding:6px 8px;" onchange="changeTxCategory('${tx.uid}', this.value)">
+            ${optionsHtml.replace(`value="${tx.itemId}"`, `value="${tx.itemId}" selected`)}
+          </select>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function applyImportedTransactions() {
+    const m = appData.activeMonth;
+    const mode = document.getElementById('imp-merge-mode').value;
+    const includedTxs = parsedImportTxs.filter(t => t.included);
+
+    if (includedTxs.length === 0) {
+      alert('לא נבחרו עסקאות לסנכרון.');
+      return;
+    }
+
+    const totalsByItem = {};
+    const knownSet = new Set(appData.knownMerchants || []);
+
+    includedTxs.forEach(tx => {
+      totalsByItem[tx.itemId] = (totalsByItem[tx.itemId] || 0) + tx.amount;
+      knownSet.add(tx.merchant);
+    });
+
+    appData.knownMerchants = Array.from(knownSet);
+
+    Object.entries(totalsByItem).forEach(([itemId, sum]) => {
+      const item = appData.budgetItems.find(b => b.id === itemId);
+      if (item) {
+        if (!item.values) item.values = {};
+        const rounded = Math.round(sum);
+        if (mode === 'add') {
+          item.values[m] = (Number(item.values[m]) || 0) + rounded;
+        } else {
+          item.values[m] = rounded;
+        }
+      }
+    });
+
+    saveData();
+    closeModal('import-modal');
+    renderBudget();
+    showToast(`סונכרנו ${includedTxs.length} חיובי אשראי למאזן!`);
+  }
+
+  /* ================= RENDER LOANS ================= */
+  function renderLoans() {
+    let totalBal = 0;
+    let totalOrig = 0;
+    let totalMonthly = 0;
+
+    appData.loans.forEach(l => {
+      totalBal += Number(l.balance) || 0;
+      totalOrig += Math.max(Number(l.original) || 0, Number(l.balance) || 0);
+      totalMonthly += Number(l.monthly) || 0;
+    });
+
+    document.getElementById('loans-total-balance').textContent = formatILS(totalBal);
+    document.getElementById('loans-total-monthly').textContent = formatILS(totalMonthly);
+
+    const paidPct = totalOrig > 0 ? Math.max(0, Math.min(100, Math.round(((totalOrig - totalBal) / totalOrig) * 100))) : 100;
+    document.getElementById('loans-paid-pct').textContent = paidPct + '%';
+    document.getElementById('loans-progress').style.width = paidPct + '%';
+
+    const list = document.getElementById('loans-list');
+    if (appData.loans.length === 0) {
+      list.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">אין התחייבויות רשומות. מצוין!</p>';
+    } else {
+      list.innerHTML = appData.loans.map((l, idx) => {
+        const monthsLeft = (l.monthly > 0 && l.balance > 0) ? Math.ceil(l.balance / l.monthly) : 0;
+        const pct = l.original > 0 ? Math.max(0, Math.min(100, Math.round(((l.original - l.balance) / l.original) * 100))) : 0;
+        return `
+          <div class="entity-card">
+            <div class="entity-top">
+              <div>
+                <div style="font-weight:700; font-size:0.95rem;">${l.name}</div>
+                <div style="font-size:0.76rem; color:var(--text-muted);">
+                  ${monthsLeft > 0 ? `נותרו כ-${monthsLeft} תשלומים` : 'ללא החזר חודשי פעיל'} • ריבית ${l.rate || 0}%
+                </div>
+              </div>
+              <button class="btn btn-danger-soft" onclick="removeLoan(${idx})">מחק</button>
+            </div>
+            <div class="progress-track" style="height:8px; margin-bottom:8px;">
+              <div class="progress-fill success" style="width:${pct}%"></div>
+            </div>
+            <div class="entity-grid">
+              <div class="field-group">
+                <label>יתרה לתשלום (₪)</label>
+                <input type="number" inputmode="decimal" class="field-input" value="${l.balance}" onchange="updateLoan(${idx}, 'balance', this.value)" />
+              </div>
+              <div class="field-group">
+                <label>החזר חודשי (₪)</label>
+                <input type="number" inputmode="decimal" class="field-input" value="${l.monthly}" onchange="updateLoan(${idx}, 'monthly', this.value)" />
+              </div>
+              <div class="field-group">
+                <label>סכום מקורי (₪)</label>
+                <input type="number" inputmode="decimal" class="field-input" value="${l.original}" onchange="updateLoan(${idx}, 'original', this.value)" />
+              </div>
+              <div class="field-group">
+                <label>ריבית שנתית (%)</label>
+                <input type="number" inputmode="decimal" step="0.1" class="field-input" value="${l.rate}" onchange="updateLoan(${idx}, 'rate', this.value)" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    calcLoanAccelerator();
+  }
+
+  function addLoan() {
+    const name = prompt('שם ההלוואה / הגוף המלווה:');
+    if (!name || !name.trim()) return;
+    appData.loans.push({
+      id: 'l_' + Date.now(),
+      name: name.trim(),
+      original: 20000,
+      balance: 20000,
+      monthly: 600,
+      rate: 5.0
+    });
+    saveData();
+    renderLoans();
+    showToast('התחייבות נוספה');
+  }
+
+  function updateLoan(idx, field, val) {
+    appData.loans[idx][field] = Number(val) || 0;
+    saveData();
+    renderLoans();
+  }
+
+  function removeLoan(idx) {
+    if (confirm('למחוק התחייבות זו?')) {
+      appData.loans.splice(idx, 1);
+      saveData();
+      renderLoans();
+    }
+  }
+
+  function calcLoanAccelerator() {
+    const lump = Number(document.getElementById('sim-lump-sum').value) || 0;
+    const extra = Number(document.getElementById('sim-extra-monthly').value) || 0;
+    const totalBal = appData.loans.reduce((s, l) => s + (Number(l.balance) || 0), 0);
+    const totalMonthly = appData.loans.reduce((s, l) => s + (Number(l.monthly) || 0), 0);
+
+    const remainingAfterLump = Math.max(0, totalBal - lump);
+    const baseMonths = totalMonthly > 0 ? Math.ceil(totalBal / totalMonthly) : 0;
+    const newMonthly = totalMonthly + extra;
+    const newMonths = newMonthly > 0 ? Math.ceil(remainingAfterLump / newMonthly) : 0;
+    const savedMonths = Math.max(0, baseMonths - newMonths);
+
+    document.getElementById('loan-accel-result').innerHTML = `
+      <div style="font-size:0.85rem;">
+        יתרה לאחר כיסוי חד-פעמי: <strong>${formatILS(remainingAfterLump)}</strong><br/>
+        זמן סגירה משוער: <strong>${newMonths} חודשים</strong>
+        ${savedMonths > 0 ? `<span class="text-success"> (חיסכון של ${savedMonths} חודשים!)</span>` : ''}
+      </div>
+    `;
+  }
+
+  /* ================= RENDER SAVINGS ================= */
+  function renderSavings() {
+    let pensionTotal = 0;
+    let liquidTotal = 0;
+    let monthlyTotal = 0;
+
+    appData.savings.forEach(s => {
+      const bal = Number(s.balance) || 0;
+      const mon = Number(s.monthly) || 0;
+      monthlyTotal += mon;
+      if (s.category === 'pension') pensionTotal += bal;
+      else liquidTotal += bal;
+    });
+
+    const totalDebt = appData.loans.reduce((acc, l) => acc + (Number(l.balance) || 0), 0);
+    const netWorth = pensionTotal + liquidTotal - totalDebt;
+
+    document.getElementById('sav-liquid-total').textContent = formatILS(liquidTotal);
+    document.getElementById('sav-pension-total').textContent = formatILS(pensionTotal);
+    const nwEl = document.getElementById('net-worth-total');
+    nwEl.textContent = formatILS(netWorth);
+    nwEl.className = 'stat-value ' + (netWorth >= 0 ? 'text-success' : 'text-danger');
+    document.getElementById('sav-monthly-deposit').textContent = `הפקדה: ${formatILS(monthlyTotal)}/חודש`;
+
+    const list = document.getElementById('savings-list');
+    list.innerHTML = appData.savings.map((s, idx) => {
+      const r = (Number(s.yieldRate) || 0) / 100 / 12;
+      const n3 = 36;
+      const n10 = 120;
+      const fv3 = r > 0
+        ? s.balance * Math.pow(1 + r, n3) + s.monthly * ((Math.pow(1 + r, n3) - 1) / r)
+        : s.balance + s.monthly * n3;
+      const fv10 = r > 0
+        ? s.balance * Math.pow(1 + r, n10) + s.monthly * ((Math.pow(1 + r, n10) - 1) / r)
+        : s.balance + s.monthly * n10;
+
+      const catLabel = s.category === 'pension' ? 'פנסיוני' : s.category === 'asset' ? 'נכס' : 'חיסכון / השתלמות';
+      return `
+        <div class="entity-card">
+          <div class="entity-top">
+            <div>
+              <div style="font-weight:700; font-size:0.93rem;">${s.name}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">
+                ${catLabel} • צפי 3 שנים: <strong>${formatILS(fv3)}</strong> • צפי 10 שנים: <strong>${formatILS(fv10)}</strong>
+              </div>
+            </div>
+            <button class="btn btn-danger-soft" onclick="removeSaving(${idx})">מחק</button>
+          </div>
+          <div class="entity-grid">
+            <div class="field-group">
+              <label>שווי נוכחי (₪)</label>
+              <input type="number" inputmode="decimal" class="field-input" value="${s.balance}" onchange="updateSaving(${idx}, 'balance', this.value)" />
+            </div>
+            <div class="field-group">
+              <label>הפקדה חודשית (₪)</label>
+              <input type="number" inputmode="decimal" class="field-input" value="${s.monthly}" onchange="updateSaving(${idx}, 'monthly', this.value)" />
+            </div>
+            <div class="field-group">
+              <label>תשואה שנתית (%)</label>
+              <input type="number" inputmode="decimal" step="0.1" class="field-input" value="${s.yieldRate}" onchange="updateSaving(${idx}, 'yieldRate', this.value)" />
+            </div>
+            <div class="field-group">
+              <label>סוג</label>
+              <select class="field-select" onchange="updateSaving(${idx}, 'category', this.value)">
+                <option value="liquid" ${s.category === 'liquid' ? 'selected' : ''}>חיסכון / השתלמות</option>
+                <option value="pension" ${s.category === 'pension' ? 'selected' : ''}>פנסיוני / גמל</option>
+                <option value="asset" ${s.category === 'asset' ? 'selected' : ''}>נכס קיים</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function addSaving() {
+    const name = prompt('שם הקופה / החיסכון / הנכס:');
+    if (!name || !name.trim()) return;
+    appData.savings.push({
+      id: 's_' + Date.now(),
+      category: 'liquid',
+      name: name.trim(),
+      balance: 0,
+      monthly: 500,
+      yieldRate: 4.5,
+      liquid: true
+    });
+    saveData();
+    renderSavings();
+    showToast('נוסף בהצלחה');
+  }
+
+  function updateSaving(idx, field, val) {
+    appData.savings[idx][field] = field === 'category' ? val : (Number(val) || 0);
+    saveData();
+    renderSavings();
+  }
+
+  function removeSaving(idx) {
+    if (confirm('למחוק סעיף זה?')) {
+      appData.savings.splice(idx, 1);
+      saveData();
+      renderSavings();
+    }
+  }
+
+  /* ================= RENDER GOALS ================= */
+  function renderGoals() {
+    const list = document.getElementById('goals-list');
+    list.innerHTML = appData.goals.map((g, idx) => {
+      const target = Math.max(1, Number(g.target) || 1);
+      const current = Number(g.current) || 0;
+      const monthly = Number(g.monthly) || 0;
+      const pct = Math.min(100, Math.round((current / target) * 100));
+      const remaining = Math.max(0, target - current);
+      const monthsToGoal = monthly > 0 ? Math.ceil(remaining / monthly) : null;
+
+      return `
+        <div class="entity-card">
+          <div class="entity-top">
+            <div>
+              <div style="font-weight:800; font-size:0.98rem;">${g.title}</div>
+              <div style="font-size:0.76rem; color:var(--text-muted);">${g.term}</div>
+            </div>
+            <span class="badge ${pct >= 100 ? 'badge-success' : 'badge-primary'}">${pct}%</span>
+          </div>
+
+          <div class="progress-wrap" style="margin-bottom:10px;">
+            <div class="progress-meta">
+              <span>נצבר: ${formatILS(current)} מתוך ${formatILS(target)}</span>
+              <span>נותרו: ${formatILS(remaining)}</span>
+            </div>
+            <div class="progress-track" style="height:14px;">
+              <div class="progress-fill ${pct >= 100 ? 'success' : ''}" style="width:${pct}%"></div>
+            </div>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:5px;">
+              ${pct >= 100 ? '🎉 היעד הושג!' : monthsToGoal ? `בקצב של ${formatILS(monthly)}/חודש תגיעו ליעד בעוד <strong>${monthsToGoal} חודשים</strong>` : 'הגדירו הפקדה חודשית לחישוב זמן הגעה'}
+            </div>
+          </div>
+
+          <div class="entity-grid">
+            <div class="field-group">
+              <label>סכום שנצבר (₪)</label>
+              <input type="number" inputmode="decimal" class="field-input" value="${g.current}" onchange="updateGoal(${idx}, 'current', this.value)" />
+            </div>
+            <div class="field-group">
+              <label>סכום היעד (₪)</label>
+              <input type="number" inputmode="decimal" class="field-input" value="${g.target}" onchange="updateGoal(${idx}, 'target', this.value)" />
+            </div>
+            <div class="field-group">
+              <label>חיסכון חודשי ליעד (₪)</label>
+              <input type="number" inputmode="decimal" class="field-input" value="${g.monthly}" onchange="updateGoal(${idx}, 'monthly', this.value)" />
+            </div>
+            <div class="field-group" style="justify-content:flex-end;">
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-accent btn-sm" style="flex:1;" onclick="quickDepositGoal(${idx})">+ הפקד</button>
+                <button class="btn btn-danger-soft" onclick="removeGoal(${idx})">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function addGoal() {
+    const title = prompt('שם היעד הכלכלי (למשל: רכישת רכב / בר מצווה):');
+    if (!title || !title.trim()) return;
+    const target = Number(prompt('מה סכום היעד בש״ח?', '50000')) || 50000;
+    appData.goals.push({
+      id: 'g_' + Date.now(),
+      title: title.trim(),
+      term: 'טווח בינוני (3-5 שנים)',
+      target,
+      current: 0,
+      monthly: 1000
+    });
+    saveData();
+    renderGoals();
+    showToast('יעד חדש נוצר');
+  }
+
+  function quickDepositGoal(idx) {
+    const g = appData.goals[idx];
+    const add = Number(prompt(`כמה להוסיף ליעד "${g.title}"?`, g.monthly || 500));
+    if (add && !isNaN(add)) {
+      g.current = (Number(g.current) || 0) + add;
+      saveData();
+      renderGoals();
+      showToast(`נוספו ${formatILS(add)} ליעד!`);
+    }
+  }
+
+  function updateGoal(idx, field, val) {
+    appData.goals[idx][field] = Number(val) || 0;
+    saveData();
+    renderGoals();
+  }
+
+  function removeGoal(idx) {
+    if (confirm('למחוק יעד זה?')) {
+      appData.goals.splice(idx, 1);
+      saveData();
+      renderGoals();
+    }
+  }
+
+  /* ================= RENDER REAL ESTATE ================= */
+  function setReMode(mode, btn) {
+    appData.realEstate.mode = mode;
+    document.querySelectorAll('#re-mode-pills .pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    saveData();
+    renderRealEstate();
+  }
+
+  function calcMonthlyMortgage(principal, annualRatePct, years) {
+    if (principal <= 0) return 0;
+    const r = (annualRatePct / 100) / 12;
+    const n = years * 12;
+    if (r === 0) return principal / n;
+    return principal * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  }
+
+  function renderRealEstate() {
+    const re = appData.realEstate;
+    const inputsEl = document.getElementById('re-inputs');
+    const resultsEl = document.getElementById('re-results');
+
+    let html = `
+      <div class="entity-grid">
+        <div class="field-group">
+          <label>שווי דירה רצויה (₪)</label>
+          <input type="number" inputmode="decimal" class="field-input" value="${re.price}" onchange="updateRe('price', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>${re.mode === 'upgrade' ? 'שווי דירה נוכחית (₪)' : 'הון עצמי קיים (₪)'}</label>
+          <input type="number" inputmode="decimal" class="field-input"
+            value="${re.mode === 'upgrade' ? re.currentHomeValue : re.equity}"
+            onchange="updateRe('${re.mode === 'upgrade' ? 'currentHomeValue' : 'equity'}', this.value)" />
+        </div>
+        ${re.mode === 'upgrade' ? `
+        <div class="field-group">
+          <label>משכנתא נוכחית לסילוק (₪)</label>
+          <input type="number" inputmode="decimal" class="field-input" value="${re.currentMortgage}" onchange="updateRe('currentMortgage', this.value)" />
+        </div>` : ''}
+        <div class="field-group">
+          <label>עלויות נלוות ותיווך (%)</label>
+          <input type="number" inputmode="decimal" step="0.5" class="field-input" value="${re.extraCostsPct}" onchange="updateRe('extraCostsPct', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>שנות משכנתא</label>
+          <input type="number" inputmode="numeric" class="field-input" value="${re.years}" onchange="updateRe('years', this.value)" />
+        </div>
+        <div class="field-group">
+          <label>ריבית משכנתא צפויה (%)</label>
+          <input type="number" inputmode="decimal" step="0.1" class="field-input" value="${re.rate}" onchange="updateRe('rate', this.value)" />
+        </div>
+        ${re.mode === 'invest' ? `
+        <div class="field-group">
+          <label>תשואת שכירות שנתית (%)</label>
+          <input type="number" inputmode="decimal" step="0.1" class="field-input" value="${re.rentYieldPct}" onchange="updateRe('rentYieldPct', this.value)" />
+        </div>` : ''}
+      </div>
+    `;
+    inputsEl.innerHTML = html;
+
+    const extraCosts = re.price * ((re.extraCostsPct || 0) / 100);
+    const totalCost = re.price + extraCosts;
+    let availableEquity = re.equity;
+    if (re.mode === 'upgrade') {
+      availableEquity = Math.max(0, re.currentHomeValue - re.currentMortgage);
+    }
+
+    const neededMortgage = Math.max(0, totalCost - availableEquity);
+    const ltv = re.price > 0 ? Math.round((neededMortgage / re.price) * 100) : 0;
+    const maxLtv = re.mode === 'buy' ? 75 : re.mode === 'upgrade' ? 70 : 50;
+    const monthlyPmt = calcMonthlyMortgage(neededMortgage, re.rate, re.years);
+
+    let extraInfo = '';
+    if (re.mode === 'invest') {
+      const expectedRent = (re.price * ((re.rentYieldPct || 0) / 100)) / 12;
+      const gap = monthlyPmt - expectedRent;
+      extraInfo = `
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid #bfdbfe;">
+          שכירות חודשית צפויה: <strong>${formatILS(expectedRent)}</strong><br/>
+          ${gap > 0
+            ? `השלמה חודשית מהכיס: <strong class="text-danger">${formatILS(gap)}</strong>`
+            : `תזרים חיובי חודשי: <strong class="text-success">+${formatILS(Math.abs(gap))}</strong>`}
+        </div>
+      `;
+    }
+
+    resultsEl.innerHTML = `
+      <div style="font-size:0.88rem; line-height:1.6;">
+        <div>עלות רכישה כוללת (כולל נלוות): <strong>${formatILS(totalCost)}</strong></div>
+        <div>הון עצמי זמין: <strong>${formatILS(availableEquity)}</strong></div>
+        <div>משכנתא נדרשת: <strong>${formatILS(neededMortgage)}</strong> (${ltv}% מימון)
+          ${ltv > maxLtv ? `<span class="badge badge-danger">חריגה ממקסימום ${maxLtv}%</span>` : `<span class="badge badge-success">תקין (עד ${maxLtv}%)</span>`}
+        </div>
+        <div style="font-size:1.05rem; margin-top:6px; color:var(--primary-dark);">
+          החזר משכנתא חודשי משוער: <strong>${formatILS(monthlyPmt)}</strong>
+        </div>
+        ${extraInfo}
+      </div>
+    `;
+  }
+
+  function updateRe(field, val) {
+    appData.realEstate[field] = Number(val) || 0;
+    saveData();
+    renderRealEstate();
+  }
+
+  /* ================= SYNC & SHARE ================= */
+  function openSyncModal() {
+    document.getElementById('cloud-url-input').value = localStorage.getItem(CLOUD_URL_KEY) || '';
+    document.getElementById('sync-modal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function copyCloudUrl() {
+    const url = document.getElementById('cloud-url-input').value.trim() || localStorage.getItem(CLOUD_URL_KEY);
+    if (!url) {
+      alert('הדביקו קודם את כתובת הענן בשדה למעלה.');
+      return;
+    }
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('כתובת הענן הועתקה! שלחו בוואטסאפ למכשיר השני');
+    }).catch(() => {
+      prompt('העתיקו את כתובת הענן:', url);
+    });
+  }
+
+  function encodeSyncPayload() {
+    const json = JSON.stringify(appData);
+    return btoa(unescape(encodeURIComponent(json)));
+  }
+
+  function decodeSyncPayload(code) {
+    const json = decodeURIComponent(escape(atob(code.trim())));
+    return JSON.parse(json);
+  }
+
+  async function shareSyncCode() {
+    const code = encodeSyncPayload();
+    const text = `עדכון תיק כלכלי - משפחת ז'ולטי:\n${code}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'תיק כלכלי משפחת זולטי', text });
+        return;
+      } catch (e) {}
+    }
+    copySyncCode();
+  }
+
+  function copySyncCode() {
+    const code = encodeSyncPayload();
+    navigator.clipboard.writeText(code).then(() => {
+      showToast('קוד הסנכרון הועתק! שלחו בוואטסאפ');
+    }).catch(() => {
+      prompt('העתיקו את הקוד ידנית:', code);
+    });
+  }
+
+  function importSyncCode() {
+    const raw = document.getElementById('import-code-input').value.trim();
+    if (!raw) return;
+    const lines = raw.split(/\s+/);
+    const candidate = lines[lines.length - 1];
+    try {
+      const parsed = decodeSyncPayload(candidate);
+      if (parsed && parsed.budgetItems) {
+        appData = normalizeAppData(parsed);
+        saveData();
+        renderAll();
+        closeModal('sync-modal');
+        showToast('הנתונים סונכרנו בהצלחה!');
+      } else {
+        alert('הקוד שהודבק אינו תקין.');
+      }
+    } catch (e) {
+      alert('לא ניתן לקרוא את הקוד. ודאו שהעתקתם את כולו.');
+    }
+  }
+
+  async function saveCloudUrl(manual = false) {
+    const url = document.getElementById('cloud-url-input').value.trim();
+    if (!url) {
+      localStorage.removeItem(CLOUD_URL_KEY);
+      showToast('הסנכרון לענן הוסר');
+      return;
+    }
+    localStorage.setItem(CLOUD_URL_KEY, url);
+    try {
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(appData)
+      });
+      if (!res.ok) {
+        throw new Error('HTTP_' + res.status);
+      }
+      if (manual) showToast('הנתונים נשמרו בענן בהצלחה!');
+    } catch (e) {
+      if (manual) {
+        if (String(e.message).includes('401') || String(e.message).includes('403')) {
+          alert('אין הרשאת שמירה (401) — ודאו שפרסמתם (Publish) את הכללים בלשונית Rules ב-Firebase.');
+        } else {
+          alert('שגיאה בחיבור לענן. ודאו שהכתובת מסתיימת ב-zolty_84920.json ושהקובץ פתוח בדפדפן רגיל.');
+        }
+      }
+    }
+  }
+
+  async function pushToCloudSilent() {
+    const url = localStorage.getItem(CLOUD_URL_KEY);
+    if (!url) return;
+    try {
+      await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(appData)
+      });
+    } catch (e) {}
+  }
+
+  async function pullFromCloud(silent = false) {
+    const inputEl = document.getElementById('cloud-url-input');
+    const url = (inputEl ? inputEl.value.trim() : '') || localStorage.getItem(CLOUD_URL_KEY);
+    if (!url) {
+      if (!silent) alert('יש להזין כתובת URL לענן תחילה.');
+      return;
+    }
+    localStorage.setItem(CLOUD_URL_KEY, url);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error('HTTP_' + res.status);
+      }
+      const data = await res.json();
+      if (data === null) {
+        if (!silent) alert('החיבור לענן תקין, אך טרם נשמרו נתונים בכתובת זו. לחצו קודם על "שמור וסנכרן" במכשיר שממנו רוצים לשתף.');
+        return;
+      }
+      if (data && typeof data === 'object' && Array.isArray(data.budgetItems)) {
+        appData = normalizeAppData(data);
+        saveData(true);
+        renderAll();
+        if (!silent) {
+          closeModal('sync-modal');
+          showToast('הנתונים נמשכו מהענן בהצלחה!');
+        }
+      } else {
+        if (!silent) alert('הנתונים בכתובת זו אינם תואמים למבנה האפליקציה.');
+      }
+    } catch (e) {
+      if (!silent) {
+        if (String(e.message).includes('401') || String(e.message).includes('403')) {
+          alert('אין הרשאת קריאה (401) — ודאו שפרסמתם (Publish) את הכללים בלשונית Rules ב-Firebase.');
+        } else {
+          alert('שגיאה במשיכת נתונים מהענן (' + (e.message || 'שגיאת רשת') + ').');
+        }
+      }
+    }
+  }
+
+  function renderAll() {
+    renderBudget();
+    renderLoans();
+    renderSavings();
+    renderGoals();
+    renderRealEstate();
+  }
+
+  // Initial load & optional background cloud pull
+  renderAll();
+  if (localStorage.getItem(CLOUD_URL_KEY)) {
+    pullFromCloud(true);
+  }
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
