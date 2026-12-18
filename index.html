@@ -223,18 +223,18 @@
     .text-primary { color: var(--primary); }
     .text-warning { color: var(--warning); }
 
-    /* Import Banner CTA (Compact) */
+    /* Import Banner CTA */
     .import-banner {
       background: linear-gradient(135deg, #0f4c81 0%, #0d9488 100%);
       color: #fff;
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.18);
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.22);
       cursor: pointer;
     }
 
@@ -243,60 +243,25 @@
     }
 
     .import-banner h3 {
-      font-size: 0.82rem;
+      font-size: 0.95rem;
       font-weight: 700;
-      margin: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .import-banner p {
+      font-size: 0.76rem;
+      opacity: 0.9;
     }
 
     .import-banner-btn {
       background: #fff;
       color: var(--primary);
       font-weight: 800;
-      font-size: 0.74rem;
-      padding: 5px 10px;
-      border-radius: 8px;
+      font-size: 0.8rem;
+      padding: 8px 12px;
+      border-radius: 10px;
       white-space: nowrap;
       flex-shrink: 0;
-    }
-
-    .bank-box-input-wrap {
-      position: relative;
-      width: 100%;
-      margin-top: 2px;
-    }
-
-    .bank-box-input {
-      width: 100%;
-      padding: 5px 8px 5px 22px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 1.02rem;
-      font-weight: 800;
-      text-align: left;
-      direction: ltr;
-      background: #fff;
-      color: var(--text);
-    }
-
-    .bank-box-input:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-light);
-    }
-
-    .synced-total-bar {
-      grid-column: 1 / -1;
-      background: var(--primary-light);
-      border: 1px solid #bfdbfe;
-      border-radius: var(--radius-sm);
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
     }
 
     /* Progress Bar */
@@ -500,6 +465,17 @@
       color: var(--text);
     }
 
+    .icon-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
     /* Bottom Navigation */
     .bottom-nav {
       position: fixed;
@@ -696,12 +672,6 @@
   <section id="view-budget" class="view-section active">
     <div class="pill-row" id="month-pills"></div>
 
-    <!-- Compact Credit Card Import Bar -->
-    <div class="import-banner" onclick="openImportModal()">
-      <h3>💳 סנכרון חיובי אשראי (Excel / PDF)</h3>
-      <div class="import-banner-btn">העלה קובץ</div>
-    </div>
-
     <div class="card">
       <div class="hero-grid">
         <div class="stat-box">
@@ -712,27 +682,12 @@
           <div class="stat-label">סה״כ הוצאות</div>
           <div class="stat-value text-danger" id="sum-expense">₪0</div>
         </div>
-        <div class="stat-box" style="display:flex; flex-direction:column; justify-content:space-between;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
-            <span class="stat-label" style="margin-bottom:0;">שורה תחתונה</span>
-            <span class="badge" id="balance-badge" style="font-size:0.68rem; padding:2px 6px;">מאוזן</span>
-          </div>
-          <div class="stat-value" id="sum-balance" style="margin-top:4px;">₪0</div>
-        </div>
-        <div class="stat-box" style="display:flex; flex-direction:column; justify-content:space-between;">
-          <div class="stat-label" style="margin-bottom:2px;">🏦 מצב חשבון בנק</div>
-          <div class="bank-box-input-wrap">
-            <input type="number" inputmode="decimal" step="any" class="bank-box-input" id="bank-balance-input"
-              placeholder="0" onchange="updateBankBalance(this.value)" oninput="previewBankSync(this.value)" />
-            <span class="currency-symbol">₪</span>
-          </div>
-        </div>
-        <div class="synced-total-bar">
+        <div class="stat-box full">
           <div>
-            <div style="font-size:0.76rem; font-weight:700; color:var(--primary-dark);">יתרה מסונכרנת (בנק + שורה תחתונה)</div>
-            <div style="font-size:0.7rem; color:var(--text-muted);" id="synced-bank-sub">מצב חשבון בנק משוקלל עם תזרים החודש</div>
+            <div class="stat-label">שורה תחתונה (יתרה חודשית)</div>
+            <div class="stat-value" id="sum-balance">₪0</div>
           </div>
-          <div class="stat-value" id="synced-bank-total" style="font-size:1.15rem;">₪0</div>
+          <span class="badge" id="balance-badge">מאוזן</span>
         </div>
       </div>
 
@@ -1022,13 +977,26 @@
     </div>
     <div class="field-group" style="margin-bottom:10px;">
       <label>קטגוריה</label>
-      <input type="text" id="new-item-cat" class="field-input" placeholder="למשל: אוכל וקניות / דיור / הכנסות" value="שונות" />
+      <input type="text" id="new-item-cat" list="cat-list" class="field-input" placeholder="למשל: אוכל וקניות / דיור / הכנסות" value="שונות" />
     </div>
     <div class="field-group" style="margin-bottom:14px;">
       <label>שם הסעיף</label>
       <input type="text" id="new-item-name" class="field-input" placeholder="למשל: חוג שחייה / בונוס" />
     </div>
     <button class="btn btn-primary" onclick="confirmAddBudgetItem()">הוסף לתקציב</button>
+  </div>
+</div>
+
+<datalist id="cat-list"></datalist>
+
+<!-- Generic edit / add modal -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3 id="edit-title" style="font-size:1.05rem;"></h3>
+      <button class="close-btn" onclick="closeModal('edit-modal')">✕</button>
+    </div>
+    <div id="edit-body"></div>
   </div>
 </div>
 
@@ -1043,7 +1011,6 @@
   const DEFAULT_DATA = {
     activeMonth: 'חודש טיפוסי',
     months: ['נובמבר', 'דצמבר', 'חודש טיפוסי'],
-    bankBalances: {},
     budgetItems: [
       // הכנסות
       { id: 'inc1', type: 'income', cat: 'הכנסות', name: 'שכר ישראל', values: {} },
@@ -1115,26 +1082,55 @@
   const KEYWORD_RULES = [
     { itemId: 'var1', words: ['שופרסל', 'רמי לוי', 'יוחננוף', 'ויקטורי', 'אושר עד', 'חצי חינם', 'קרפור', 'carrefour', 'טיב טעם', 'am:pm', 'מכולת', 'ירקות', 'מאפייה', 'מאפיה', 'קצב', 'קשת טעמים', 'מחסני השוק', 'יינות ביתן', 'סופר יודה', 'פרש מרקט', 'מעדני', 'שוק'] },
     { itemId: 'var2', words: ['וולט', 'wolt', 'תן ביס', 'tenbis', 'משלוחה', 'ארומה', 'aroma', 'מקדונלד', 'mcdonald', 'דומינוס', 'פיצה', 'pizza', 'סושי', 'sushi', 'קפה', 'cafe', 'שווארמה', 'פלאפל', 'מסעדה', 'בורגר', 'burger', 'גלידה', 'גולדה', 'רולדין', 'קופיקס', 'לנדוור', 'גרג', 'ביגה', 'קפאין'] },
-    { itemId: 'var3', words: ['סופר פארם', 'super-pharm', 'super pharm', 'בי פארם', 'be פארם', 'שילב', 'מוצצים', 'בייבי', 'טיטולים', 'מספרה', 'ספר ', 'קוסמטיקה', 'ללין', 'laline', 'סבון', 'פארם'] },
-    { itemId: 'var4', words: ['פז ', 'פז ילו', 'סונול', 'דלק', 'דור אלון', 'תפוז', 'ten ', 'כביש 6', 'פנגו', 'pango', 'סלופארק', 'cellopark', 'חניון', 'חניה', 'איילון', 'מנהרות', 'רב קו', 'מוביט', 'moovit', 'גט טקסי', 'gett', 'רכבת ישראל', 'אגד', 'דן ', 'קווים', 'מטרופולין'] },
+    { itemId: 'var3', words: ['מוצצים', 'בייבי', 'טיטולים', 'שילב'] },
+    { itemId: 'var3_1', words: ['סופר פארם', 'super-pharm', 'super pharm', 'בי פארם', 'be פארם', 'מספרה', 'ספר ', 'קוסמטיקה', 'ללין', 'laline', 'סבון', 'פארם'] },
+    { itemId: 'var4', words: ['פז ', 'פז ילו', 'סונול', 'דלק', 'דור אלון', 'תפוז', 'ten '] },
+    { itemId: 'var4_1', words: ['כביש 6', 'פנגו', 'pango', 'סלופארק', 'cellopark', 'חניון', 'חניה', 'איילון', 'מנהרות', 'רב קו', 'מוביט', 'moovit', 'גט טקסי', 'gett', 'רכבת ישראל', 'אגד', 'דן ', 'קווים', 'מטרופולין'] },
     { itemId: 'var5', words: ['זארה', 'zara', 'קסטרו', 'castro', 'פוקס', 'fox', 'הודיז', 'hoodies', 'אורבניקה', 'urbanica', 'טרמינל', 'terminal', 'שיין', 'shein', 'נקסט', 'next', 'אמריקן איגל', 'דלתא', 'גולף', 'נייק', 'nike', 'אדידס', 'adidas', 'פוט לוקר', 'נעלי', 'ביגוד', 'h&m', 'מנגו', 'mango', 'רנואר', 'תמנון', 'אופנת'] },
     { itemId: 'var6', words: ['סינמה', 'פלאנט', 'קולנוע', 'באולינג', 'משחקייה', 'משחקיה', 'השעשועים', 'עידן 2000', 'הפיראט', 'טויס', 'סטימצקי', 'צומת ספרים', 'נטפליקס', 'netflix', 'ספוטיפיי', 'spotify', 'apple.com', 'google', 'youtube', 'פרחים', 'מתנות', 'הצגה', 'תיאטרון'] },
     { itemId: 'var7', words: ['מכבי', 'כללית', 'מאוחדת', 'לאומית', 'בית מרקחת', 'שיניים', 'רופא', 'מרפאה', 'אופטיקה', 'הלפרין', 'אירוקה'] },
     { itemId: 'fix2', words: ['עיריית', 'מועצה מקומית', 'ארנונה', 'ועד בית'] },
-    { itemId: 'fix3', words: ['החשמל', 'חשמל', 'אלקטרה פאוור', 'מי אביבים', 'הגיחון', 'תאגיד מים', 'מים', 'אמישראגז', 'פזגז', 'סופרגז'] },
-    { itemId: 'fix4', words: ['פרטנר', 'partner', 'סלקום', 'cellcom', 'פלאפון', 'pelephone', 'הוט', 'hot', 'בזק', 'bezeq', 'yes', 'יס ', 'גולן טלקום', '012', '019', 'wecom'] },
+    { itemId: 'fix3', words: ['החשמל', 'חשמל', 'אלקטרה פאוור'] },
+    { itemId: 'fix3_1', words: ['מי אביבים', 'הגיחון', 'תאגיד מים', 'מים'] },
+    { itemId: 'fix3_2', words: ['אמישראגז', 'פזגז', 'סופרגז'] },
+    { itemId: 'fix4', words: ['פרטנר', 'partner', 'סלקום', 'cellcom', 'פלאפון', 'pelephone', 'גולן טלקום', '012', '019', 'wecom'] },
+    { itemId: 'fix4_1', words: ['הוט', 'hot', 'בזק', 'bezeq', 'yes', 'יס '] },
     { itemId: 'fix7', words: ['הראל', 'מגדל', 'מנורה', 'הפניקס', 'כלל ביטוח', 'ביטוח ישיר', 'aig', 'ליברה', 'שלמה ביטוח'] },
     { itemId: 'fix8', words: ['רישוי', 'מוסך', 'טסט', 'צמיגי'] },
     { itemId: 'fix6', words: ['חוג', 'מתנ"ס', 'מתנס', 'צהרון', 'מעון', 'גן ילדים', 'בית ספר'] }
   ];
 
+  // Split combined default categories into separate items (runs once per dataset, schemaVersion 2)
+  const SPLITS = [
+    { id: 'fix2', old: 'ארנונה וועד בית', parts: ['ארנונה', 'ועד בית'] },
+    { id: 'fix3', old: 'חשמל, מים וגז', parts: ['חשמל', 'מים', 'גז'] },
+    { id: 'fix4', old: 'תקשורת (נייד, אינטרנט, כבלים)', parts: ['נייד', 'אינטרנט / טלפון קווי', 'כבלים / טלוויזיה'] },
+    { id: 'fix7', old: 'ביטוחי בריאות, חיים ודירה', parts: ['ביטוח בריאות', 'ביטוח חיים', 'ביטוח דירה'] },
+    { id: 'fix10', old: 'הפקדות לחיסכון ותרומות', parts: ['הפקדות לחיסכון', 'תרומות'] },
+    { id: 'var3', old: 'תינוק / פארם וטיפוח', parts: ['תינוק', 'פארם וטיפוח'] },
+    { id: 'var4', old: 'דלק, חניה וכביש 6', parts: ['דלק', 'חניה, כביש 6 ותחבורה'] }
+  ];
+
+  function migrateSplits(items) {
+    SPLITS.forEach(sp => {
+      const i = items.findIndex(x => x.id === sp.id);
+      if (i < 0 || items[i].name !== sp.old) return;
+      const base = items[i];
+      base.name = sp.parts[0];
+      const extra = sp.parts.slice(1)
+        .map((n, k) => ({ id: sp.id + '_' + (k + 1), type: base.type, cat: base.cat, name: n, values: {} }))
+        .filter(e => !items.some(x => x.id === e.id));
+      items.splice(i + 1, 0, ...extra);
+    });
+  }
+
   // Reconstruct empty objects/arrays that Firebase Realtime DB omits on save
   function normalizeAppData(raw) {
     const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
-    if (!raw || typeof raw !== 'object') return base;
+    if (!raw || typeof raw !== 'object') { migrateSplits(base.budgetItems); base.schemaVersion = 2; return base; }
 
     const months = (Array.isArray(raw.months) && raw.months.length > 0) ? raw.months : base.months;
-    const activeMonth = raw.activeMonth || months[months.length - 1];
+    const activeMonth = months.includes(raw.activeMonth) ? raw.activeMonth : months[months.length - 1];
 
     const budgetItems = (Array.isArray(raw.budgetItems) && raw.budgetItems.length > 0)
       ? raw.budgetItems.map(it => ({
@@ -1146,6 +1142,7 @@
         }))
       : base.budgetItems;
 
+    if (!(raw.schemaVersion >= 2)) migrateSplits(budgetItems);
     const loans = Array.isArray(raw.loans) ? raw.loans : [];
     const savings = Array.isArray(raw.savings) ? raw.savings : [];
     const goals = Array.isArray(raw.goals) ? raw.goals : [];
@@ -1154,12 +1151,11 @@
       : base.realEstate;
     const merchantRules = (raw.merchantRules && typeof raw.merchantRules === 'object') ? raw.merchantRules : {};
     const knownMerchants = Array.isArray(raw.knownMerchants) ? raw.knownMerchants : [];
-    const bankBalances = (raw.bankBalances && typeof raw.bankBalances === 'object') ? raw.bankBalances : {};
 
     return {
+      schemaVersion: 2,
       activeMonth,
       months,
-      bankBalances,
       budgetItems,
       loans,
       savings,
@@ -1172,6 +1168,9 @@
 
   let appData = loadData();
   let collapsedCats = {};
+  let currentGroupKeys = [];
+  let currentTab = 'budget';
+  let editCfg = null;
   let parsedImportTxs = [];
   let importFilter = 'all';
 
@@ -1186,10 +1185,14 @@
   }
 
   function saveData(skipCloud = false) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) { showToast('השמירה המקומית נכשלה'); }
     if (!skipCloud) {
       pushToCloudSilent();
     }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
   function formatILS(num) {
@@ -1206,22 +1209,59 @@
 
   /* Navigation */
   function switchTab(tabName, btn) {
+    if (tabName !== currentTab) {
+      try {
+        if (currentTab === 'budget') history.pushState({ app: 1, tab: tabName }, '');
+        else if (tabName === 'budget') { history.back(); return; }
+        else history.replaceState({ app: 1, tab: tabName }, '');
+      } catch (e) {}
+    }
+    showTab(tabName);
+  }
+
+  function showTab(tabName) {
+    const view = document.getElementById('view-' + tabName);
+    if (!view) return;
+    currentTab = tabName;
     document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-    document.getElementById('view-' + tabName).classList.add('active');
-    btn.classList.add('active');
+    view.classList.add('active');
+    const b = document.querySelector('.nav-item[onclick*="\'' + tabName + '\'"]');
+    if (b) b.classList.add('active');
     renderAll();
   }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el.classList.contains('open')) return;
+    el.classList.add('open');
+    try { history.pushState({ app: 1, tab: currentTab, modal: id }, ''); } catch (e) {}
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    if (history.state && history.state.modal === id) {
+      try { history.back(); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', e => {
+    document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+    const t = e.state && e.state.tab;
+    if (t && t !== currentTab) showTab(t);
+  });
 
   /* ================= RENDER BUDGET ================= */
   function renderMonths() {
     const wrap = document.getElementById('month-pills');
-    wrap.innerHTML = appData.months.map(m => `
-      <button class="pill ${m === appData.activeMonth ? 'active' : ''}" onclick="selectMonth('${m}')">${m}</button>
-    `).join('') + `<button class="pill" onclick="addNewMonth()">+ חודש</button>`;
+    wrap.innerHTML = appData.months.map((m, i) => `
+      <button class="pill ${m === appData.activeMonth ? 'active' : ''}" onclick="selectMonth(${i})">${esc(m)}</button>
+    `).join('') + `<button class="pill" onclick="addNewMonth()">+ חודש</button><button class="pill" onclick="editMonth()">✏️ ערוך חודש</button>`;
   }
 
-  function selectMonth(m) {
+  function selectMonth(i) {
+    const m = appData.months[i];
+    if (m === undefined) return;
     appData.activeMonth = m;
     saveData();
     renderBudget();
@@ -1263,23 +1303,15 @@
 
     const badge = document.getElementById('balance-badge');
     if (balance > 0) {
-      badge.textContent = 'עודף 👍';
+      badge.textContent = 'עודף תקציבי 👍';
       badge.className = 'badge badge-success';
     } else if (balance < 0) {
-      badge.textContent = 'חריגה ⚠️';
+      badge.textContent = 'חריגה מהתקציב ⚠️';
       badge.className = 'badge badge-danger';
     } else {
       badge.textContent = 'מאוזן';
       badge.className = 'badge badge-primary';
     }
-
-    if (!appData.bankBalances) appData.bankBalances = {};
-    const rawBank = appData.bankBalances[m];
-    const bankInput = document.getElementById('bank-balance-input');
-    if (bankInput) {
-      bankInput.value = (rawBank !== undefined && rawBank !== null && rawBank !== '') ? rawBank : '';
-    }
-    updateSyncedBankDisplay(Number(rawBank) || 0, balance);
 
     const pct = totalIncome > 0 ? Math.min(100, Math.round((totalExpense / totalIncome) * 100)) : (totalExpense > 0 ? 100 : 0);
     document.getElementById('budget-pct-label').textContent = pct + '%';
@@ -1296,19 +1328,21 @@
     });
 
     const container = document.getElementById('budget-categories');
-    container.innerHTML = Object.entries(groups).map(([key, grp]) => {
+    currentGroupKeys = Object.keys(groups);
+    container.innerHTML = Object.entries(groups).map(([key, grp], gi) => {
       const catSum = grp.items.reduce((acc, it) => acc + (Number((it.values || {})[m]) || 0), 0);
       const isIncome = grp.type === 'income';
       const isCollapsed = !!collapsedCats[key];
       return `
         <div class="card">
-          <div class="card-header" onclick="toggleCat('${key}')">
+          <div class="card-header" onclick="toggleCat(${gi})">
             <div class="card-title">
               <span>${isIncome ? '💰' : grp.type === 'fixed' ? '📌' : '🛒'}</span>
-              <span>${grp.cat}</span>
+              <span>${esc(grp.cat)}</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="badge ${isIncome ? 'badge-success' : 'badge-primary'}">${formatILS(catSum)}</span>
+              <button class="icon-btn" onclick="event.stopPropagation(); editCat(${gi})">✏️</button>
               <span style="font-size:0.8rem; color:var(--text-muted);">${isCollapsed ? '▼' : '▲'}</span>
             </div>
           </div>
@@ -1316,7 +1350,7 @@
             ${grp.items.map(it => `
               <div class="item-row">
                 <div class="item-info">
-                  <div class="item-name">${it.name}</div>
+                  <div class="item-name">${esc(it.name)}</div>
                   <div class="item-sub">${grp.type === 'income' ? 'הכנסה' : grp.type === 'fixed' ? 'הוצאה קבועה' : 'הוצאה משתנה'}</div>
                 </div>
                 <div class="money-input-wrap">
@@ -1325,6 +1359,7 @@
                     onchange="updateBudgetVal('${it.id}', this.value)" />
                   <span class="currency-symbol">₪</span>
                 </div>
+                <button class="icon-btn" onclick="editItem(${appData.budgetItems.indexOf(it)})">✏️</button>
               </div>
             `).join('')}
           </div>
@@ -1333,48 +1368,11 @@
     }).join('');
   }
 
-  function toggleCat(key) {
+  function toggleCat(gi) {
+    const key = currentGroupKeys[gi];
+    if (key === undefined) return;
     collapsedCats[key] = !collapsedCats[key];
     renderBudget();
-  }
-
-  function getCurrentMonthlyBalance() {
-    const m = appData.activeMonth;
-    let inc = 0, exp = 0;
-    appData.budgetItems.forEach(item => {
-      const val = Number((item.values || {})[m]) || 0;
-      if (item.type === 'income') inc += val;
-      else exp += val;
-    });
-    return inc - exp;
-  }
-
-  function updateSyncedBankDisplay(bankVal, monthlyBal) {
-    const syncedTotal = bankVal + monthlyBal;
-    const syncedEl = document.getElementById('synced-bank-total');
-    const subEl = document.getElementById('synced-bank-sub');
-    if (syncedEl) {
-      syncedEl.textContent = formatILS(syncedTotal);
-      syncedEl.className = 'stat-value ' + (syncedTotal >= 0 ? 'text-success' : 'text-danger');
-    }
-    if (subEl) {
-      const sign = monthlyBal >= 0 ? '+' : '';
-      subEl.textContent = `${formatILS(bankVal)} בבנק ${sign}${formatILS(monthlyBal)} שורה תחתונה`;
-    }
-  }
-
-  function previewBankSync(val) {
-    const bankVal = val === '' || val === '-' ? 0 : (Number(val) || 0);
-    updateSyncedBankDisplay(bankVal, getCurrentMonthlyBalance());
-  }
-
-  function updateBankBalance(val) {
-    if (!appData.bankBalances) appData.bankBalances = {};
-    const m = appData.activeMonth;
-    appData.bankBalances[m] = val === '' ? '' : (Number(val) || 0);
-    saveData();
-    updateSyncedBankDisplay(Number(appData.bankBalances[m]) || 0, getCurrentMonthlyBalance());
-    showToast('מצב חשבון הבנק עודכן וסונכרן');
   }
 
   function updateBudgetVal(id, val) {
@@ -1390,7 +1388,9 @@
 
   function openAddBudgetItemModal() {
     document.getElementById('new-item-name').value = '';
-    document.getElementById('budget-item-modal').classList.add('open');
+    const cats = Array.from(new Set(appData.budgetItems.map(i => i.cat)));
+    document.getElementById('cat-list').innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join('');
+    openModal('budget-item-modal');
   }
 
   function confirmAddBudgetItem() {
@@ -1415,7 +1415,7 @@
   function openImportModal() {
     resetImportModal();
     document.getElementById('import-target-month-label').textContent = appData.activeMonth;
-    document.getElementById('import-modal').classList.add('open');
+    openModal('import-modal');
   }
 
   function resetImportModal() {
@@ -1738,7 +1738,7 @@
       return `
         <div class="gap-row">
           <div>
-            <strong>${bItem ? bItem.name : 'אחר'}</strong>
+            <strong>${bItem ? esc(bItem.name) : 'אחר'}</strong>
             <div style="font-size:0.74rem; color:var(--text-muted);">רשום: ${formatILS(manualVal)} • באשראי: ${formatILS(impSum)}</div>
           </div>
           ${statusBadge}
@@ -1756,7 +1756,7 @@
     const visibleTxs = importFilter === 'flagged' ? flaggedTxs : parsedImportTxs;
     const optionsHtml = appData.budgetItems
       .filter(b => b.type !== 'income')
-      .map(b => `<option value="${b.id}">${b.cat} • ${b.name}</option>`)
+      .map(b => `<option value="${esc(b.id)}">${esc(b.cat)} • ${esc(b.name)}</option>`)
       .join('');
 
     document.getElementById('imp-tx-list').innerHTML = visibleTxs.map(tx => {
@@ -1767,7 +1767,7 @@
             <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; flex:1;">
               <input type="checkbox" ${tx.included ? 'checked' : ''} onchange="toggleTxIncluded('${tx.uid}')" style="margin-top:3px; width:17px; height:17px;" />
               <div>
-                <div style="font-weight:700; font-size:0.9rem;">${tx.merchant}</div>
+                <div style="font-weight:700; font-size:0.9rem;">${esc(tx.merchant)}</div>
                 <div style="font-size:0.74rem; color:var(--text-muted);">${tx.date || 'חיוב חודשי'}</div>
               </div>
             </label>
@@ -1782,7 +1782,7 @@
           </div>` : ''}
 
           <select class="field-select" style="font-size:0.82rem; padding:6px 8px;" onchange="changeTxCategory('${tx.uid}', this.value)">
-            ${optionsHtml.replace(`value="${tx.itemId}"`, `value="${tx.itemId}" selected`)}
+            ${optionsHtml.replace(`value="${esc(tx.itemId)}"`, `value="${esc(tx.itemId)}" selected`)}
           </select>
         </div>
       `;
@@ -1858,12 +1858,12 @@
           <div class="entity-card">
             <div class="entity-top">
               <div>
-                <div style="font-weight:700; font-size:0.95rem;">${l.name}</div>
+                <div style="font-weight:700; font-size:0.95rem;">${esc(l.name)}</div>
                 <div style="font-size:0.76rem; color:var(--text-muted);">
                   ${monthsLeft > 0 ? `נותרו כ-${monthsLeft} תשלומים` : 'ללא החזר חודשי פעיל'} • ריבית ${l.rate || 0}%
                 </div>
               </div>
-              <button class="btn btn-danger-soft" onclick="removeLoan(${idx})">מחק</button>
+              <div style="display:flex; gap:6px;"><button class="btn btn-outline btn-sm" onclick="editLoan(${idx})">✏️</button><button class="btn btn-danger-soft" onclick="removeLoan(${idx})">מחק</button></div>
             </div>
             <div class="progress-track" style="height:8px; margin-bottom:8px;">
               <div class="progress-fill success" style="width:${pct}%"></div>
@@ -1894,19 +1894,49 @@
   }
 
   function addLoan() {
-    const name = prompt('שם ההלוואה / הגוף המלווה:');
-    if (!name || !name.trim()) return;
-    appData.loans.push({
-      id: 'l_' + Date.now(),
-      name: name.trim(),
-      original: 20000,
-      balance: 20000,
-      monthly: 600,
-      rate: 5.0
+    openEditModal({
+      title: '➕ הוספת התחייבות',
+      saveLabel: 'הוסף התחייבות',
+      fields: [
+        { label: 'שם ההתחייבות (הלוואה / אשראי / משכנתא / חיוב קבוע)', value: '' },
+        { label: 'יתרה לתשלום (₪)', type: 'number', value: '' },
+        { label: 'החזר חודשי (₪)', type: 'number', value: '' },
+        { label: 'ריבית שנתית (%)', type: 'number', value: '' },
+        { label: 'סכום מקורי (₪) - אם ריק, יילקח כיתרה', type: 'number', value: '' }
+      ],
+      onSave: ([name, bal, mon, rate, orig]) => {
+        name = name.trim();
+        if (!name) { alert('נא להזין שם להתחייבות.'); return false; }
+        const balance = Number(bal) || 0;
+        appData.loans.push({
+          id: 'l_' + Date.now(),
+          name,
+          balance,
+          monthly: Number(mon) || 0,
+          rate: Number(rate) || 0,
+          original: Number(orig) || balance
+        });
+        saveData();
+        renderLoans();
+        showToast('התחייבות נוספה');
+      }
     });
-    saveData();
-    renderLoans();
-    showToast('התחייבות נוספה');
+  }
+
+  function editLoan(idx) {
+    const l = appData.loans[idx];
+    if (!l) return;
+    openEditModal({
+      title: 'עריכת שם התחייבות',
+      fields: [{ label: 'שם', value: l.name }],
+      onSave: ([n]) => {
+        n = n.trim();
+        if (!n) return false;
+        l.name = n;
+        saveData();
+        renderLoans();
+      }
+    });
   }
 
   function updateLoan(idx, field, val) {
@@ -1985,7 +2015,7 @@
         <div class="entity-card">
           <div class="entity-top">
             <div>
-              <div style="font-weight:700; font-size:0.93rem;">${s.name}</div>
+              <div style="font-weight:700; font-size:0.93rem;">${esc(s.name)}</div>
               <div style="font-size:0.75rem; color:var(--text-muted);">
                 ${catLabel} • צפי 3 שנים: <strong>${formatILS(fv3)}</strong> • צפי 10 שנים: <strong>${formatILS(fv10)}</strong>
               </div>
@@ -2065,8 +2095,8 @@
         <div class="entity-card">
           <div class="entity-top">
             <div>
-              <div style="font-weight:800; font-size:0.98rem;">${g.title}</div>
-              <div style="font-size:0.76rem; color:var(--text-muted);">${g.term}</div>
+              <div style="font-weight:800; font-size:0.98rem;">${esc(g.title)}</div>
+              <div style="font-size:0.76rem; color:var(--text-muted);">${esc(g.term)}</div>
             </div>
             <span class="badge ${pct >= 100 ? 'badge-success' : 'badge-primary'}">${pct}%</span>
           </div>
@@ -2261,11 +2291,7 @@
   /* ================= SYNC & SHARE ================= */
   function openSyncModal() {
     document.getElementById('cloud-url-input').value = localStorage.getItem(CLOUD_URL_KEY) || '';
-    document.getElementById('sync-modal').classList.add('open');
-  }
-
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('open');
+    openModal('sync-modal');
   }
 
   function copyCloudUrl() {
@@ -2296,7 +2322,7 @@
     const text = `עדכון תיק כלכלי - משפחת ז'ולטי:\n${code}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'תיק כלכלי משפחת זולטי', text });
+        await navigator.share({ title: 'ז׳ולטיבנק', text });
         return;
       } catch (e) {}
     }
@@ -2414,6 +2440,133 @@
     }
   }
 
+  /* ================= GENERIC EDIT MODAL ================= */
+  function openEditModal(cfg) {
+    editCfg = cfg;
+    document.getElementById('edit-title').textContent = cfg.title;
+    const fieldsHtml = cfg.fields.map((f, i) => {
+      let inp;
+      if (f.options) {
+        inp = `<select id="ef-${i}" class="field-select">${f.options.map(o => `<option value="${esc(o[0])}" ${o[0] === f.value ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+      } else {
+        inp = `<input id="ef-${i}" class="field-input" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(f.value == null ? '' : f.value)}" />`;
+      }
+      return `<div class="field-group" style="margin-bottom:10px;"><label>${esc(f.label)}</label>${inp}</div>`;
+    }).join('');
+    document.getElementById('edit-body').innerHTML = fieldsHtml +
+      `<button class="btn btn-primary" onclick="saveEditModal()">${esc(cfg.saveLabel || 'שמור')}</button>` +
+      (cfg.onDelete ? `<button class="btn btn-danger-soft" style="width:100%; margin-top:8px; padding:11px;" onclick="deleteEditModal()">🗑️ ${esc(cfg.deleteLabel || 'מחק')}</button>` : '');
+    openModal('edit-modal');
+  }
+
+  function saveEditModal() {
+    if (!editCfg) return;
+    const vals = editCfg.fields.map((f, i) => document.getElementById('ef-' + i).value);
+    if (editCfg.onSave(vals) !== false) closeModal('edit-modal');
+  }
+
+  function deleteEditModal() {
+    if (!editCfg || !editCfg.onDelete) return;
+    if (confirm(editCfg.confirmText || 'למחוק?')) {
+      editCfg.onDelete();
+      closeModal('edit-modal');
+    }
+  }
+
+  function editMonth() {
+    const old = appData.activeMonth;
+    openEditModal({
+      title: 'עריכת חודש',
+      fields: [{ label: 'שם החודש', value: old }],
+      onSave: ([name]) => {
+        name = name.trim();
+        if (!name) return false;
+        if (name === old) return;
+        if (appData.months.includes(name)) { alert('חודש בשם הזה כבר קיים.'); return false; }
+        appData.months[appData.months.indexOf(old)] = name;
+        appData.budgetItems.forEach(it => {
+          if (it.values && Object.prototype.hasOwnProperty.call(it.values, old)) {
+            it.values[name] = it.values[old];
+            delete it.values[old];
+          }
+        });
+        appData.activeMonth = name;
+        saveData();
+        renderBudget();
+        showToast('שם החודש עודכן');
+      },
+      onDelete: appData.months.length > 1 ? () => {
+        appData.months = appData.months.filter(m => m !== old);
+        appData.budgetItems.forEach(it => { if (it.values) delete it.values[old]; });
+        appData.activeMonth = appData.months[appData.months.length - 1];
+        saveData();
+        renderBudget();
+        showToast('החודש נמחק');
+      } : null,
+      deleteLabel: 'מחק חודש',
+      confirmText: `למחוק את "${old}" ואת כל הסכומים שהוזנו בו?`
+    });
+  }
+
+  function editCat(gi) {
+    const key = currentGroupKeys[gi];
+    if (key === undefined) return;
+    const items = appData.budgetItems.filter(it => it.type + '::' + it.cat === key);
+    if (!items.length) return;
+    const cat = items[0].cat;
+    openEditModal({
+      title: 'עריכת קטגוריה',
+      fields: [{ label: 'שם הקטגוריה', value: cat }],
+      onSave: ([n]) => {
+        n = n.trim();
+        if (!n) return false;
+        items.forEach(it => { it.cat = n; });
+        saveData();
+        renderBudget();
+        showToast('הקטגוריה עודכנה');
+      },
+      onDelete: () => {
+        appData.budgetItems = appData.budgetItems.filter(it => !items.includes(it));
+        saveData();
+        renderBudget();
+        showToast('הקטגוריה נמחקה');
+      },
+      deleteLabel: 'מחק קטגוריה וכל הסעיפים בה',
+      confirmText: `למחוק את הקטגוריה "${cat}" עם ${items.length} סעיפים וכל הסכומים שלהם?`
+    });
+  }
+
+  function editItem(idx) {
+    const it = appData.budgetItems[idx];
+    if (!it) return;
+    openEditModal({
+      title: 'עריכת סעיף',
+      fields: [
+        { label: 'שם הסעיף', value: it.name },
+        { label: 'קטגוריה', value: it.cat },
+        { label: 'סוג', value: it.type, options: [['income', 'הכנסה'], ['fixed', 'הוצאה קבועה'], ['variable', 'הוצאה משתנה']] }
+      ],
+      onSave: ([name, cat, type]) => {
+        name = name.trim();
+        if (!name) return false;
+        it.name = name;
+        it.cat = cat.trim() || 'שונות';
+        it.type = type;
+        saveData();
+        renderBudget();
+        showToast('הסעיף עודכן');
+      },
+      onDelete: () => {
+        appData.budgetItems = appData.budgetItems.filter(x => x !== it);
+        saveData();
+        renderBudget();
+        showToast('הסעיף נמחק');
+      },
+      deleteLabel: 'מחק סעיף',
+      confirmText: `למחוק את הסעיף "${it.name}" ואת כל הסכומים שלו?`
+    });
+  }
+
   function renderAll() {
     renderBudget();
     renderLoans();
@@ -2423,6 +2576,7 @@
   }
 
   // Initial load & optional background cloud pull
+  try { history.replaceState({ app: 1, tab: 'budget' }, ''); } catch (e) {}
   renderAll();
   if (localStorage.getItem(CLOUD_URL_KEY)) {
     pullFromCloud(true);
