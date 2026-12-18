@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zoltybank-v3';
+const CACHE_NAME = 'zoltybank-v4';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
